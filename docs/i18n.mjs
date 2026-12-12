@@ -167,5 +167,5 @@ export function mathOutcome(language, value) {
   if (language !== "en") return value;
   if (Object.hasOwn(outcomes, value)) return outcomes[value];
   return value.replace(/ \(nghiệm kép\)$/, " (double root)")
-    .replace(/ \(chưa tìm thấy nhân tử hữu tỉ\)$/, " (no rational factor found)");
+    .replace(/ \(chưa tìm thấy nhân tử hữu tỉ\)(?=(?: = 0)?$)/, " (no rational factor found)");
 }

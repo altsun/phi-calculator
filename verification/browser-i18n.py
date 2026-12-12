@@ -44,6 +44,15 @@ with sync_playwright() as p:
     lang.select_option("vi")
     expect(page.locator("#poly-result")).to_have_text("Không có nghiệm thực")
     expect(page.locator("#history")).to_contain_text("Không có nghiệm thực")
+    page.locator("#poly").fill("x^2+1=0")
+    page.locator("#operation").select_option("factor")
+    page.get_by_role("button", name="Tính", exact=True).click()
+    lang.select_option("en")
+    notice = "(no rational factor found) = 0"
+    expect(page.locator("#poly-result")).to_contain_text(notice)
+    expect(page.locator("#history")).to_contain_text(notice)
+    lang.select_option("vi")
+    expect(page.locator("#poly-result")).to_contain_text("(chưa tìm thấy nhân tử hữu tỉ) = 0")
     page.get_by_role("button", name="Đồ thị", exact=True).click()
     page.get_by_role("button", name="Tìm giao điểm").click()
     lang.select_option("en")
@@ -56,6 +65,7 @@ with sync_playwright() as p:
 
     page.reload()
     expect(lang).to_have_value("en")
+    expect(page.locator("#history")).to_contain_text(notice)
     expect(page.locator("#history")).to_contain_text("No real solutions")
     expect(root).to_have_attribute("data-theme", "carbon")
     page.evaluate("localStorage.setItem('phi:language', '{bad json')")

@@ -1,3 +1,4 @@
+import { algebra } from "../docs/math.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chooseLanguage, restoreLanguage, message, mathError, mathOutcome } from "../docs/i18n.mjs";
@@ -64,3 +65,31 @@ assert.equal(mathError("en", "Chưa có giá trị cho ans."), "No value is avai
 assert.equal(mathOutcome("en", "x = 2 (nghiệm kép)"), "x = 2 (double root)");
 assert.equal(mathOutcome("en", "x₁ = 2   ·   x₂ = 3"), "x₁ = 2   ·   x₂ = 3");
 console.log(`${count} language transitions; catalog coverage and 3 negative controls passed.`);
+
+function verifyFactorNotice(translateOutcome) {
+  let cases = 0;
+  for (let n = 1; n <= 32; n++) {
+    for (const equation of [false, true]) {
+      const expression = `x^2+${n}${equation ? "=0" : ""}`;
+      const original = algebra(expression, "factor");
+      const suffix = equation ? " = 0" : "";
+      const expanded = algebra(expression, "expand");
+      const unchanged = equation ? expanded.slice(0, -suffix.length) : expanded;
+      assert.equal(translateOutcome("vi", original), original);
+      assert.equal(translateOutcome("en", original), `${unchanged} (no rational factor found)${suffix}`);
+      cases++;
+    }
+  }
+  for (const expression of ["x^2-1", "x^2-1=0"])
+    for (const language of ["vi", "en"]) {
+      const factored = algebra(expression, "factor");
+      assert.equal(translateOutcome(language, factored), factored);
+      cases++;
+    }
+  return cases;
+}
+const factorCases = verifyFactorNotice(mathOutcome);
+assert.throws(() => verifyFactorNotice((language, value) =>
+  language === "en" ? value.replace(/ \(chưa tìm thấy nhân tử hữu tỉ\)$/, " (no rational factor found)") : value),
+{ name: "AssertionError" });
+console.log(`${factorCases} factor output cases pass; previous end-anchored rewrite rejected.`);
