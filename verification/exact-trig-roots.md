@@ -124,3 +124,14 @@ these observations are not latency assertions. The proof bounds this
 exponentiation path, not the entire calculator's runtime. The offline
 Chromium harness includes the regression, but the new case was not executed
 in Chromium in this environment (no executable).
+
+The same pre-check also covers exact evaluation reached from the numeric log
+helper's retry near one. A local pre-fix check of three individual numeric
+probes on `log((1+1e-150)^64,x+2)` took 28–66 ms each before the existing
+domain error. The full patched interval returns the existing bounded
+`noDomain` result without constructing a raw rational power. The verifier
+checks this, checks that an in-budget near-one logarithm and a 256-digit
+exact result remain valid, and rejects a fourth mutant that removes only the
+general evaluator guard. `noDomain` describes the bounded evaluator's
+evidence, not the mathematical domain. The new Chromium cases are included
+in the harness, not claimed run after this change.

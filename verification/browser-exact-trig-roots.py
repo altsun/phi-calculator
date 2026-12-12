@@ -32,6 +32,7 @@ with sync_playwright() as p:
         ['1+abs(x)+1e-18=1', -1, 1, []],
         ['tan(pi/2+x)^2=0', -0.5, 0.5, []],
         ['ln(x)=0', 0.5, 1.5, [1]],
+        ['log(1+1e-18,x)=0', 0.5, 1.5, [1]],
         ['(1+1e-150)^64*1e-100=0', -1, 1, []],
       ];
       for (const [expr,a,b,roots] of cases) {
@@ -42,12 +43,14 @@ with sync_playwright() as p:
       }
       if (m.approximateEquation('cos(0)+x=1+x',-1,1).kind !== 'indeterminate')
         throw new Error('coincident samples reported as isolated roots');
+      if (m.approximateEquation('log((1+1e-150)^64,x+2)=0',-1,1).kind !== 'noDomain')
+        throw new Error('oversized log-base fallback changed its bounded result');
       if (m.solveEquation('cos(x)=1').kind !== 'unsupported')
         throw new Error('trig incorrectly advertised as exact solve');
       if (typeof m.evaluate(m.parse('cos(0)')) !== 'number' ||
           Math.abs(m.evaluate(m.parse('sin(30)')) - .5) > 1e-12)
         throw new Error('calculator angle/evaluation regression');
-      return cases.length + 3;
+      return cases.length + 4;
     }''', module_url)
     print(f"Chromium {browser.version}: {result} actual-module regression checks passed.")
     browser.close()

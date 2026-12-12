@@ -151,8 +151,12 @@ export function evaluate(t,{x,ans,angle="deg",approx=false}={}){
         const [,op,l,r]=t,a=go(l),b=go(r);
         if(a instanceof Q&&b instanceof Q){
           if(op!== "^")return a[{"+":"add","-":"sub","*":"mul","/":"div"}[op]](b);
-          if(b.d===1n){if(abs(b.n)>128n)throw Error("Số mũ vượt giới hạn.");
-            return b.n>=0n?new Q(a.n**b.n,a.d**b.n):new Q(a.d**(-b.n),a.n**(-b.n));}
+          if(b.d===1n){
+            const k=abs(b.n);
+            if(k>128n)throw Error("Số mũ vượt giới hạn.");
+            if(!proofPowerFits(a.n,k)||!proofPowerFits(a.d,k))throw Error("Kết quả chính xác quá lớn.");
+            return b.n>=0n?new Q(a.n**k,a.d**k):new Q(a.d**k,a.n**k);
+          }
         }
         return finite(ops[op](+a,+b));
       }

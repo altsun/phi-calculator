@@ -6,9 +6,14 @@ const gate="if(!proofPowerFits(p.n,k)||!proofPowerFits(p.d,k))return unknown();"
 assert.equal(source.split(gate).length,2);
 const computation="return rational(e.n>=0n?new Q(p.n**k,p.d**k):new Q(p.d**k,p.n**k));";
 assert.equal(source.split(computation).length,2);
+const evaluatorGate='if(!proofPowerFits(a.n,k)||!proofPowerFits(a.d,k))throw Error("Kết quả chính xác quá lớn.");';
+const evaluatorComputation="return b.n>=0n?new Q(a.n**k,a.d**k):new Q(a.d**k,a.n**k);";
+assert.equal(source.split(evaluatorGate).length,2);
+assert.equal(source.split(evaluatorComputation).length,2);
 async function instrument(text){
-  const script=text.replace(computation,"powerAttempts++; "+computation) +
-    "\nlet powerAttempts=0; export {powerAttempts,proofPowerFits,exactIntervalValue};";
+  const script=text.replace(computation,"powerAttempts++; "+computation)
+    .replace(evaluatorComputation,"evaluatorPowerAttempts++; "+evaluatorComputation) +
+    "\nlet powerAttempts=0,evaluatorPowerAttempts=0; export {powerAttempts,evaluatorPowerAttempts,proofPowerFits,exactIntervalValue};";
   return import("data:text/javascript,"+encodeURIComponent(script));
 }
 const m=await instrument(source);
@@ -68,4 +73,20 @@ for(const [code,inputs] of mutants){
   const mutant=await instrument(code);
   assert.throws(()=>verifyCases(mutant,inputs),{name:"AssertionError"});
 }
-console.log(`${states} signed digit/exponent states; ${cases.length} instrumented exact cases; 3 mutants rejected.`);
+const logExpression="log((1+1e-150)^64,x+2)";
+function verifyLogProbe(mod){
+  const before=mod.evaluatorPowerAttempts;
+  assert.throws(()=>mod.evaluate(mod.parse(logExpression),{x:0,approx:true,angle:"rad"}),
+    /Cơ số log/);
+  assert.equal(mod.evaluatorPowerAttempts-before,0,"log fallback must not build an oversized power");
+}
+verifyLogProbe(m);
+const generalBefore=m.evaluatorPowerAttempts;
+assert.deepEqual(m.approximateEquation(logExpression+"=0",-1,1),{kind:"noDomain"});
+assert.equal(m.evaluatorPowerAttempts-generalBefore,0);
+assert.deepEqual(m.approximateEquation("log(1+1e-18,x)=0",0.5,1.5).roots,[1]);
+assert.equal(m.evaluate(m.parse("(9e127)^2")).toString(),(81n*10n**254n).toString());
+assert.throws(()=>m.evaluate(m.parse("(1e150)^2")),/Kết quả chính xác quá lớn/);
+const noEvaluatorGate=await instrument(source.replace(evaluatorGate,""));
+assert.throws(()=>verifyLogProbe(noEvaluatorGate),{name:"AssertionError"});
+console.log(`${states} signed digit/exponent states; ${cases.length} instrumented exact cases; log fallback checked; 4 mutants rejected.`);
