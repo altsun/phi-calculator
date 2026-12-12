@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Phi: máy tính khoa học, đại số và đồ thị 2D chạy ngay trên trình duyệt.">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css">
+<title>Phi · Máy tính khoa học</title>
+</head>
+<body>
+<header class="top"><div class="brand"><span class="mark" aria-hidden="true">φ</span><div><strong>Phi</strong><span>Máy tính khoa học</span></div></div><button type="button" id="theme" class="outline" aria-pressed="false">☾ <span>Carbon</span></button></header>
+<main>
+<nav class="nav" aria-label="Chế độ tính">
+<button type="button" data-mode="calc" aria-pressed="true">Máy tính</button>
+<button type="button" data-mode="algebra" aria-pressed="false">Đại số</button>
+<button type="button" data-mode="graph" aria-pressed="false">Đồ thị</button>
+</nav>
+<div class="workspace">
+<section id="calc" class="panel calc" aria-label="Máy tính khoa học">
+ <div class="screen"><div class="eyebrow"><label for="expr">BIỂU THỨC</label><button class="chip" type="button" id="angle" aria-label="Đơn vị góc: độ">DEG</button></div>
+ <input id="expr" inputmode="none" autocomplete="off" spellcheck="false" maxlength="240" placeholder="0">
+ <output id="result" aria-live="polite">0</output><p id="message" class="notice"></p></div>
+ <div id="sci" class="keys science" aria-label="Phím khoa học"></div><div id="keys" class="keys primary" aria-label="Bàn phím số"></div>
+ <p class="hint">Nhập bằng phím bấm hoặc bàn phím · Enter để tính</p>
+</section>
+<section id="algebra" class="panel tool" hidden aria-labelledby="algebra-title">
+ <div class="section-label">ĐẠI SỐ</div><h1 id="algebra-title">Biểu thức và phương trình</h1>
+ <p>Đa thức một biến x với hệ số hữu tỉ. Giải phương trình bậc 1–2 trong tập số thực.</p>
+ <form id="algebra-form"><label for="poly">Nhập biểu thức hoặc phương trình</label><input id="poly" maxlength="240" autocomplete="off" spellcheck="false" placeholder="x² − 5x + 6 = 0">
+ <div class="controls"><select id="operation" aria-label="Chọn phép biến đổi"><option value="solve">Giải phương trình</option><option value="expand">Khai triển và rút gọn</option><option value="factor">Phân tích nhân tử hữu tỉ</option></select><button class="action" type="submit">Tính</button></div></form>
+ <output class="answer" id="poly-result" aria-live="polite">Kết quả ở đây</output>
+ <div class="examples"><button type="button" data-example="x^2-5x+6=0" data-operation="solve">Giải x² − 5x + 6 = 0</button><button type="button" data-example="(x+2)(x-3)" data-operation="expand">Khai triển (x + 2)(x − 3)</button><button type="button" data-example="x^3-4x" data-operation="factor">Phân tích x³ − 4x</button></div>
+</section>
+<section id="graph" class="panel tool" hidden aria-labelledby="graph-title">
+ <div class="section-label">ĐỒ THỊ 2D</div><h1 id="graph-title">Vẽ hàm số</h1>
+ <form id="graph-form"><div id="series"></div><div class="controls"><button type="button" id="add" class="outline">+ Thêm hàm</button><button class="action" type="submit">Vẽ đồ thị</button></div></form>
+ <div class="plot"><canvas id="canvas" tabindex="0" aria-label="Đồ thị. Dùng nút thu phóng, các phím mũi tên hoặc kéo để di chuyển."></canvas><div class="plot-buttons"><button type="button" id="zoom-in" aria-label="Phóng to">+</button><button type="button" id="zoom-out" aria-label="Thu nhỏ">−</button><button type="button" id="reset" aria-label="Đặt lại góc nhìn">Đặt lại</button></div></div>
+ <p class="hint" id="coordinates">Kéo để di chuyển, chạm để đọc tọa độ.</p>
+ <div class="controls"><button type="button" id="roots" class="outline">Tìm nghiệm</button><button type="button" id="cross" class="outline">Tìm giao điểm</button></div>
+ <output class="answer" id="graph-result" aria-live="polite">Kết quả số gần đúng trong vùng đang xem.</output>
+</section>
+<aside class="panel history" aria-label="Lịch sử tính toán"><div class="aside-head"><div><span class="section-label">TRÊN THIẾT BỊ</span><h2>Lịch sử</h2></div><button class="outline" type="button" id="clear">Xóa</button></div>
+<p id="empty">Phép tính của cậu sẽ hiện ở đây. Chạm một dòng để dùng lại.</p><ol id="history"></ol></aside>
+</div>
+<footer><span>Phi Calculator</span><span>Tính trên trình duyệt · Không gửi biểu thức</span></footer>
+</main>
+<script type="module" src="./app.mjs"></script>
+</body>
+</html>
