@@ -52,3 +52,5 @@ Run `node verification/check-rounded-roots.mjs` for 375 finite-domain vectors. I
 
 
 Run `node verification/check-legacy-replay.mjs` for 36 length/grammar vectors and five defined-domain agreement cases. The oracle checks the chained power independently, verifies original span bounds on visual replay, and rejects the old expansion for valid expressions near the length limit. Domain checks distinguish sampled agreement, no domain, and real disagreements including rounded-but-unequal rational values. These are finite regressions; sampled agreement does not prove identity.
+
+Run `node verification/check-grammar-log.mjs` for 3,125 five-action histories and 336 exact-identity/domain checks for log bases on either side of 1. A renderer-only grammar reset is rejected. The rational log path takes the difference from 1 before converting to binary64; the result is still approximate and there is no guarantee for unsupported exact operands or arbitrary transcendental expressions.

@@ -1,5 +1,5 @@
 import { mountEditor, refreshEditor, keypadKey } from "./editor.mjs";
-import { parse, evaluate, display, algebra, findZeros, solveEquation, approximateEquation, replayGrammar, hasLegacySuperscripts, HISTORY_GRAMMAR, LEGACY_GRAMMAR, formatIntervalRoot } from "./math.mjs";
+import { parse, evaluate, display, algebra, findZeros, solveEquation, approximateEquation, replayGrammar, trackHistoryGrammar, HISTORY_GRAMMAR, formatIntervalRoot } from "./math.mjs";
 import { chooseLanguage, restoreLanguage, message as translate, mathError, mathOutcome } from "./i18n.mjs";
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)];
 const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -16,11 +16,11 @@ history=history.filter(v=>v&&typeof v.expression==="string"&&typeof v.value==="s
 const expr=$("#expr"),result=$("#result"),message=$("#message");
 const poly=$("#poly"),range=$("#solve-range");
 const fieldGrammar=new WeakMap();
-function grammarFor(field){
-  if(fieldGrammar.get(field)===LEGACY_GRAMMAR&&hasLegacySuperscripts(field.value))return LEGACY_GRAMMAR;
-  fieldGrammar.delete(field);
-  return HISTORY_GRAMMAR;
+function grammarFor(field){return fieldGrammar.get(field)??HISTORY_GRAMMAR;}
+function sourceChanged(field){
+  fieldGrammar.set(field,trackHistoryGrammar(grammarFor(field),field.value));
 }
+for(const field of [expr,poly])field.addEventListener("input",()=>sourceChanged(field));
 function restoreField(field,entry){
   fieldGrammar.set(field,replayGrammar(entry));
   field.value=entry.expression;
@@ -79,7 +79,7 @@ function input(text){
   if(text==="="){calculate();return;}
   const [a,b]=[expr.selectionStart??0,expr.selectionEnd??0];
   const change=keypadKey(expr.value,a,b,text);
-  if(change.value!==expr.value)expr.value=change.value;
+  if(change.value!==expr.value){expr.value=change.value;sourceChanged(expr);}
   expr.focus({preventScroll:true});expr.setSelectionRange(change.start,change.end);refreshEditor(expr);
   if(text==="AC")result.textContent="0";
 }

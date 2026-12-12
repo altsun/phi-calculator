@@ -117,6 +117,15 @@ function root(n){
   while(true){const y=(x+n/x)>>1n;if(y>=x)return x*x===n?x:null;x=y;}
 }
 const finite = n => {if(!Number.isFinite(n))throw Error("Không xác định trong tập số thực.");return n;};
+const logDomainError="Cơ số log phải dương, khác 1; đối số phải dương.";
+function positiveLog(n){
+  if(n instanceof Q){
+    if(n.n<=0n)throw Error(logDomainError);
+    const delta=n.n-n.d;
+    if(2n*abs(delta)<=n.d)return Math.log1p(Number(delta)/Number(n.d));
+  }else if(!(n>0))throw Error(logDomainError);
+  return Math.log(+n);
+}
 const ops={"+":(a,b)=>a+b,"-":(a,b)=>a-b,"*":(a,b)=>a*b,"/":(a,b)=>a/b,"^":(a,b)=>a**b};
 export function evaluate(t,{x,ans,angle="deg",approx=false}={}){
   if(typeof t.from==="number")throw Error("Biểu thức chưa hoàn chỉnh.");
@@ -147,9 +156,21 @@ export function evaluate(t,{x,ans,angle="deg",approx=false}={}){
         return finite(ops[op](+a,+b));
       }
       case "logbase":{
-        const base=+go(t[1]),arg=+go(t[2]);
-        if(!(base>0&&base!==1&&arg>0))throw Error("Cơ số log phải dương, khác 1; đối số phải dương.");
-        return finite(Math.log(arg)/Math.log(base));
+        const logOf=node=>{
+          const value=go(node);
+          // Near 1, conversion can erase most or all of the difference.
+          // Retry numerical operands as bounded rationals where available.
+          if((approx||typeof x==="number")&&typeof value==="number"&&Math.abs(value-1)<=1e-8){
+            let exact;
+            try{exact=evaluate(node,{x:typeof x==="number"?literal(String(x)):x,ans,angle});}
+            catch{/* An exact evaluation may be unavailable. */}
+            if(exact instanceof Q)return positiveLog(exact);
+          }
+          return positiveLog(value);
+        };
+        const denominator=logOf(t[1]);
+        if(denominator===0)throw Error(logDomainError);
+        return finite(logOf(t[2])/denominator);
       }
       case "fn":{
         const a=go(t[2]), f=t[1], g=angle==="deg"?Math.PI/180:1;
@@ -286,7 +307,9 @@ export function replayGrammar(entry){
   return entry.grammar!==HISTORY_GRAMMAR&&hasLegacySuperscripts(entry.expression)?
     LEGACY_GRAMMAR:HISTORY_GRAMMAR;
 }
-export const hasLegacySuperscripts=source=>/[²³]{2}/u.test(source);
+const hasLegacySuperscripts=source=>/[²³]{2}/u.test(source);
+export const trackHistoryGrammar=(grammar,source)=>
+  grammar===LEGACY_GRAMMAR&&hasLegacySuperscripts(source)?LEGACY_GRAMMAR:HISTORY_GRAMMAR;
 export const formatIntervalRoot = number => String(number);
 
 const methodLimit=new Set(["Kết quả chính xác quá lớn.","Hỗ trợ đa thức đến bậc 12.","Số mũ vượt giới hạn."]);

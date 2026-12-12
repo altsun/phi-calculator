@@ -15,6 +15,7 @@ with sync_playwright() as p:
         # Simulate a user coming from the production version without the editor.
         page.evaluate("""localStorage.setItem('phi:history', JSON.stringify([
             {mode:'calc', expression:'1+1', value:'2'},
+            {mode:'calc', expression:'2²³', value:'256'},
             {mode:'calc', expression:Array(60).fill('1²³').join('+'), value:'60'}]));""")
         page.reload()
         expect(page.locator("#history")).to_contain_text("1+1")
@@ -34,6 +35,25 @@ with sync_playwright() as p:
         press("=")
         expect(calc.locator("#result")).to_have_text("8388608")
         press("Xóa biểu thức")
+
+        press("Chữ")
+        for clear in ("keypad", "native"):
+            page.locator("#history button").filter(has_text="256").first.click()
+            expect(calc.locator("#expr")).to_have_value("2²³")
+            press("=")
+            expect(calc.locator("#result")).to_have_text("256")
+            if clear == "keypad":
+                press("Xóa biểu thức")
+            else:
+                calc.locator("#expr").fill("")
+            calc.locator("#expr").fill("2²³")
+            press("=")
+            expect(calc.locator("#result")).to_have_text("8388608")
+        calc.locator("#expr").fill("log(1+1e-18,1+1e-18)")
+        press("=")
+        expect(calc.locator("#result")).to_have_text("1")
+        press("Xóa biểu thức")
+        press("Toán")
 
         press("1")
         press("Chèn phân số")
