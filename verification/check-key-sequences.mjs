@@ -44,7 +44,7 @@ function verifySequences(useTemplate,useKey,advance){
   expect(["log","2","next","8"],"log(2,8)",3);
   expect(["1","fraction","2","next","+","3"],"(1)/(2)+3","7/2");
   expect(["1","fraction","2","+","3"],"(1)/(2+3)","1/5");
-  expect(["1","fraction","2","next","⌫","⌫","3"],"(1)/(3)","1/3");
+  expect(["1","fraction","2","next","⌫",")"],"(1)/(2)","1/2");
   expect(["root","1","fraction","4"],"sqrt((1)/(4))","1/2");
   expect(["log","2","next","8","power","2"],"log(2,(8)^(2))","6");
   return count;

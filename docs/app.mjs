@@ -1,5 +1,5 @@
 import { mountEditor, refreshEditor, keypadKey } from "./editor.mjs";
-import { parse, evaluate, display, algebra, findZeros, solveEquation, approximateEquation } from "./math.mjs";
+import { parse, evaluate, display, algebra, findZeros, solveEquation, approximateEquation, replayExpression, HISTORY_GRAMMAR, formatIntervalRoot } from "./math.mjs";
 import { chooseLanguage, restoreLanguage, message as translate, mathError, mathOutcome } from "./i18n.mjs";
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)];
 const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -41,7 +41,8 @@ function switchMode(next){
 }
 for(const b of all("[data-mode]"))b.onclick=()=>switchMode(b.dataset.mode);
 function save(entry){
-  if(history[0]?.expression!==entry.expression||history[0]?.value!==entry.value||history[0]?.operation!==entry.operation)
+  entry={...entry,grammar:HISTORY_GRAMMAR};
+  if(history[0]?.expression!==entry.expression||history[0]?.value!==entry.value||history[0]?.operation!==entry.operation||history[0]?.grammar!==entry.grammar)
     history=[entry,...history].slice(0,50);
   write("history",history);showHistory();
 }
@@ -50,8 +51,8 @@ function showHistory(){
   for(const h of history){const li=make("li"),b=make("button");b.type="button";
     const rendered=h.mode==="algebra"?mathOutcome(language,h.value):h.value;
     b.append(make("span",h.expression),make("strong",rendered));
-    b.onclick=()=>{switchMode(h.mode);if(h.mode==="calc"){expr.value=h.expression;refreshEditor(expr);result.textContent=h.value;textFor(message,()=>"");expr.focus();}
-      else{resetApprox();poly.value=h.expression;refreshEditor(poly);$("#operation").value=h.operation;$("#poly-result").classList.remove("error");textFor($("#poly-result"),()=>mathOutcome(language,h.value));$("#poly").focus();}};
+    b.onclick=()=>{switchMode(h.mode);if(h.mode==="calc"){expr.value=replayExpression(h);refreshEditor(expr);result.textContent=h.value;textFor(message,()=>"");expr.focus();}
+      else{resetApprox();poly.value=replayExpression(h);refreshEditor(poly);$("#operation").value=h.operation;$("#poly-result").classList.remove("error");textFor($("#poly-result"),()=>mathOutcome(language,h.value));$("#poly").focus();}};
     li.append(b);list.append(li);}
 }
 showHistory();$("#clear").onclick=()=>{if(confirm(t("confirmClear"))){history=[];write("history",history);showHistory();}};
@@ -103,6 +104,9 @@ $("#algebra-form").onsubmit=e=>{
     textFor(out,()=>mathOutcome(language,solved.value));save({mode:"algebra",operation,expression:src,value:solved.value});
   }catch(error){out.classList.add("error");textFor(out,()=>mathError(language,error.message));}
 };
+range.addEventListener("input",()=>{
+  if(pendingApprox!==null){const out=$("#poly-result");out.classList.remove("error");textFor(out,()=>t("approxOffer"));}
+});
 range.onsubmit=e=>{
   e.preventDefault();const out=$("#poly-result");
   if(pendingApprox===null||pendingApprox!==poly.value.trim())return;
@@ -112,7 +116,7 @@ range.onsubmit=e=>{
     const checked=approximateEquation(pendingApprox,from.valueAsNumber,to.valueAsNumber);
     if(checked.kind!=="approximate"){textFor(out,()=>t(checked.kind));return;}
     textFor(out,()=>checked.roots.length?
-      t("approxRoots")+": "+checked.roots.map(x=>"x ≈ "+display(x)).join(" · ")+"\n"+t("approxNotProof")
+      t("approxRoots")+": "+checked.roots.map(x=>"x ≈ "+formatIntervalRoot(x)).join(" · ")+"\n"+t("approxNotProof")
       :t("noApproxRoots"));
   }catch(error){out.classList.add("error");textFor(out,()=>mathError(language,error.message));}
 };

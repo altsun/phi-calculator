@@ -24,6 +24,9 @@ const funcs=new Set(["sin","cos","tan","asin","acos","atan","sqrt","cbrt","abs",
 // for pointer/caret placement and display-only placeholders for unfinished templates.
 export function parse(input, {visual=false,partial=false}={}){
   const draft=visual&&partial;
+  if(draft){
+    try{return parse(input,{visual:true});}catch{/* recover only after full visual parse fails */}
+  }
   if (typeof input!=="string" || input.length>240) throw Error("Biểu thức tối đa 240 ký tự.");
   const aliases={"−":"-","×":"*","·":"*","÷":"/","π":"pi","√":"sqrt"};
   let normalized="",inSup=false;
@@ -272,6 +275,17 @@ export function findZeros(fn,a,b,c=768){
   add(b,1e-12);return {roots:points.sort((x,y)=>x-y),coincident:false};
 }
 
+// History entries without a grammar version were produced before sequential
+// superscript digits were combined. Restore that notation losslessly.
+export const HISTORY_GRAMMAR = 2;
+export function replayExpression(entry){
+  return entry.grammar===HISTORY_GRAMMAR?entry.expression:entry.expression.replace(/[²³]{2,}/g,
+    chars=>[...chars].map(c=>c==="²"?"^2":"^3").join(""));
+}
+export const formatIntervalRoot = number => String(number);
+
+const methodLimit=new Set(["Kết quả chính xác quá lớn.","Hỗ trợ đa thức đến bậc 12.","Số mũ vượt giới hạn."]);
+const polynomialUnsupported="Chỉ hỗ trợ đa thức một biến x với hệ số hữu tỉ.";
 const unsupported = () => ({kind:"unsupported"});
 function equationTrees(src) {
   const sides=src.split("=");
@@ -279,7 +293,8 @@ function equationTrees(src) {
   return [parse(sides[0]),sides.length===2?parse(sides[1]):["num","0"]];
 }
 function rationalConstant(tree){
-  try{const p=polynomial(tree);if(p.length===1)return p[0];}catch{}
+  try{const p=polynomial(tree);if(p.length===1)return p[0];}
+  catch(e){if(e.message!==polynomialUnsupported&&!methodLimit.has(e.message))throw e;}
   return null;
 }
 // This solver only inverts one supported outer function over a nonconstant
@@ -292,10 +307,12 @@ function invertSide(node,rhs) {
     if(type==="ln")return null; // allow numeric fallback, no exact e representation
     base=node[0]==="logbase"?rationalConstant(node[1]):new Q(10n);
     arg=node[2];
-    if(!base||base.n<=0n||base.n===base.d)return null;
+    if(!base)return null;
+    if(base.n<=0n||base.n===base.d)throw Error("Cơ số log phải dương, khác 1; đối số phải dương.");
   }else arg=node[2];
   let p;
-  try{p=polynomial(arg);}catch{return null;}
+  try{p=polynomial(arg);}
+  catch(e){if(e.message===polynomialUnsupported||methodLimit.has(e.message))return null;throw e;}
   if(p.length!==2||!p[1].n)return null;
   if((type==="sqrt"||type==="abs")&&rhs.n<0n)return {kind:"exact",value:"Vô nghiệm"};
   let targets;
@@ -317,49 +334,55 @@ export function solveEquation(src) {
   const [left,right]=equationTrees(src);
   try{return {kind:"exact",value:algebra(src,"solve")};}
   catch(e){
-    if(!["Chỉ hỗ trợ đa thức một biến x với hệ số hữu tỉ.","Hỗ trợ giải phương trình bậc 1 và bậc 2."].includes(e.message))throw e;
+    if(methodLimit.has(e.message))return unsupported();
+    if(![polynomialUnsupported,"Hỗ trợ giải phương trình bậc 1 và bậc 2."].includes(e.message))throw e;
   }
   try{return invertSide(left,rationalConstant(right))??invertSide(right,rationalConstant(left))??unsupported();}
-  catch(e){if(e.message==="Kết quả chính xác quá lớn.")return unsupported();throw e;}
+  catch(e){if(methodLimit.has(e.message))return unsupported();throw e;}
 }
 export function approximateEquation(src,a,b){
   if(!Number.isFinite(a)||!Number.isFinite(b)||a>=b||Math.max(Math.abs(a),Math.abs(b))>1e6||b-a<1e-8)
     return {kind:"badInterval"};
   const [left,right]=equationTrees(src);
-  const raw=x=>{
-    const env={x,angle:"rad",approx:true},u=+evaluate(left,env),v=+evaluate(right,env);
-    const scale=Math.max(Math.abs(u),Math.abs(v),Number.MIN_VALUE);
-    // Divide each first to avoid overflow when subtracting opposite large values.
-    return u/scale-v/scale;
-  };
-  const safe=x=>{try{return raw(x);}catch{return NaN;}};
-  // Relative residual distinguishes tiny quantities from roots. Keep symmetric
-  // local scale for equations such as x^2 = 0, where the right side is zero.
-  const signal=x=>{
-    const env={x,angle:"rad",approx:true},u=+evaluate(left,env),v=+evaluate(right,env);
-    return u-v;
-  };
-  let scale=0,count=0;
-  for(let i=0;i<=128;i++){
-    try{const y=signal(a+(b-a)*i/128);if(Number.isFinite(y)){count++;scale=Math.max(scale,Math.abs(y));}}catch{}
+  function probe(x){
+    try{
+      const env={x,angle:"rad",approx:true},u=+evaluate(left,env),v=+evaluate(right,env);
+      if(!Number.isFinite(u)||!Number.isFinite(v))return null;
+      const difference=u-v;
+      // Algebraic sign comes from comparing finite sides, not a subtraction
+      // that could overflow. Use an overflow-safe measure of closeness.
+      const magnitude=Number.isFinite(difference)?Math.abs(difference):
+        Math.abs(u/2-v/2); // when overflowed, still enormous and finite
+      return {x,sign:u===v?0:u<v?-1:1,magnitude};
+    }catch{return null;}
   }
-  if(!count)return {kind:"noDomain"};
-  if(!scale)return {kind:"indeterminate"};
-  const normalized=x=>{const y=signal(x);return Number.isFinite(y)?y/scale:NaN;};
-  const found=findZeros(normalized,a,b);
-  if(found.coincident)return {kind:"indeterminate"};
-  const roots=found.roots.filter(x=>{
-    if(x<a||x>b)return false;
-    const relative=safe(x);
-    if(!Number.isFinite(relative))return false;
-    // Allow an isolated zero of a function against zero even if cancellation
-    // leaves relative residual 1, but require magnitude close against neighbors.
-    if(Math.abs(relative)<=1e-7)return true;
-    const d=(b-a)/4096,y=Math.abs(normalized(x));
-    const near=[Math.max(a,x-d),Math.min(b,x+d)].filter(z=>z!==x).map(z=>{
-      try{return Math.abs(normalized(z));}catch{return NaN;}
-    }).filter(Number.isFinite);
-    return near.length>0&&near.every(v=>y<=v*1e-6);
-  });
-  return {kind:"approximate",roots};
+  const divisions=768,step=(b-a)/divisions;
+  const samples=Array.from({length:divisions+1},(_,i)=>probe(i===divisions?b:a+i*step));
+  if(!samples.some(Boolean))return {kind:"noDomain"};
+  if(samples.every(s=>s?.sign===0))return {kind:"indeterminate"};
+  const roots=[];
+  function add(x){if(roots.length<32&&!roots.some(y=>Math.abs(x-y)<step/20))roots.push(x);}
+  // Identically-zero runs on subintervals are not isolated roots. Keep only
+  // an evaluated zero with at least one nonzero finite neighbor and no adjacent zero.
+  for(let i=0;i<samples.length;i++){
+    const s=samples[i],before=samples[i-1],after=samples[i+1];
+    if(s?.sign===0&&before?.sign!==0&&after?.sign!==0&&(before||after))add(s.x);
+  }
+  for(let i=0;i<divisions&&roots.length<32;i++){
+    let lo=samples[i],hi=samples[i+1];
+    if(!lo||!hi||!lo.sign||!hi.sign||lo.sign===hi.sign)continue;
+    const baseline=Math.min(lo.magnitude,hi.magnitude);
+    let best=null;
+    for(let j=0;j<54;j++){
+      const x=lo.x+(hi.x-lo.x)/2;
+      if(x===lo.x||x===hi.x)break;
+      const s=probe(x);
+      if(!s){best=null;break;}
+      if(!best||s.magnitude<best.magnitude)best=s;
+      if(!s.sign)break;
+      if(s.sign===lo.sign)lo=s;else hi=s;
+    }
+    if(best&&(best.sign===0||best.magnitude<=baseline*1e-6))add(best.x);
+  }
+  return {kind:"approximate",roots:roots.sort((x,y)=>x-y)};
 }

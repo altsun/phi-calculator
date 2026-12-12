@@ -5,7 +5,7 @@ import {insertTemplate, visualParts, templates} from "../docs/editor.mjs";
 const clean = t => ["group", "positive"].includes(t[0]) ? clean(t[1]) :
   t.map(v => Array.isArray(v) ? clean(v) : v);
 const rows=["0","3^5","-3^2","(-3)^2","2^-3^2","1/2x","1/(2x)","(1+2)/(3-4)",
-  "√(4/9)","abs(-2)","|x-1|","log(2,8)","log(1/2,8)","log(100)","3⁵","2⁻³","π","sin(30)",
+  "√(4/9)","abs(-2)","|x-1|","log(2,8)","log(1/2,8)","log(100)","3⁵","||x||","π","sin(30)",
   "2x(x+2)","2.1e-2","1÷3+1÷6","2·x","8/4/2","2^3^2"];
 let conversions=0;
 for(const literal of rows){
@@ -14,9 +14,8 @@ for(const literal of rows){
     assert.equal(parts.map(p=>p.raw).join(""),raw);
     let offset=0;
     for(const side of raw.split(/(=)/)){
-      let strict=null;
-      try{strict=parse(side);}catch{}
-      if(strict){
+      if(side!=="="){
+        const strict=parse(side);
         const p=parts.find(part=>part.offset===offset&&part.raw===side);
         assert.ok(p?.tree,"complete expressions use one structured part");
         assert.deepEqual(clean(p.tree),strict);
@@ -33,7 +32,7 @@ for(const literal of rows){
     conversions++;
   }
 }
-for(const p of ["3^","sqrt(","3^(","x   + ?","log(2,","|x","a= =5"]){
+for(const p of ["3^","sqrt(","3^(","x   + ?","log(2,","|x","a= =5","2⁻³"]){
   const rendered=visualParts(p);assert.equal(rendered.map(x=>x.raw).join(""),p);
   assert.throws(()=>parse(p));
 }
@@ -110,7 +109,7 @@ function verifyExact(solve) {
 }
 const exactCases=verifyExact(solveEquation);
 assert.throws(()=>verifyExact(()=>({kind:"unsupported"})),{name:"AssertionError"});
-for(const expr of ["sqrt(x^2)=x+1","log(2,x)=1/2","abs(x^2)=4","ln(x)=2","log(1,x)=3"])
+for(const expr of ["sqrt(x^2)=x+1","log(2,x)=1/2","abs(x^2)=4","ln(x)=2"])
   assert.equal(solveEquation(expr).kind,"unsupported",expr);
 for(const expr of ["3^=","x=1=2","sqrt(□)=2"]) assert.throws(()=>solveEquation(expr),undefined,expr);
 const approx=approximateEquation("ln(x)=1",0,4);

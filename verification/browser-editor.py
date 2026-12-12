@@ -58,6 +58,11 @@ with sync_playwright() as p:
         page.locator("#interval-to").fill("4")
         page.get_by_role("button", name="Tìm gần đúng", exact=True).click()
         expect(page.locator("#poly-result")).to_contain_text("x ≈ 2.7182818")
+        page.locator("#interval-to").fill("1")
+        expect(page.locator("#solve-range")).to_be_visible()
+        expect(page.locator("#poly-result")).not_to_contain_text("2.7182818")
+        page.get_by_role("button", name="Tìm gần đúng", exact=True).click()
+        expect(page.locator("#poly-result")).to_contain_text("Chưa tìm thấy nghiệm")
 
         page.get_by_role("button", name="Đồ thị", exact=True).click()
         graph = page.locator(".series-row input").first

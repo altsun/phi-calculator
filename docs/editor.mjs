@@ -49,8 +49,10 @@ export function templateKey(source,start,end,pattern){
     "abs(□)":`abs(${slot})`,
   };
   if(!templates.some(([,p])=>p===pattern))return old;
-  const part=replacements[pattern];
-  const value=source.slice(0,start)+part+source.slice(end);
+  const before=source.slice(0,start);
+  const wrapped=replacements[pattern];
+  const part=/[a-zπ]$/iu.test(before.trimEnd())&&/^[a-z]/iu.test(wrapped)?"*"+wrapped:wrapped;
+  const value=before+part+source.slice(end);
   if(value.length>240)return old;
   const local=part.indexOf(hole);
   return local<0?{value,start:start+part.length,end:start+part.length}:
@@ -62,8 +64,8 @@ export function keypadKey(source,start,end,key){
   if(key==="⌫"){
     if((start===end&&start===0)||source.slice(start,end)===hole)return old;
     const from=start===end?start-1:start;
-    if(start===end&&source[from]===")")return {value:source,start:from,end:from};
-    const slot=["(",",","|"].includes(source[from-1])&&[")",",","|"].includes(source[end]);
+    const slot=["(",",","|"].includes(source[from-1])&&[")",",","|"].includes(source[end])&&
+      !/[(),|]/.test(source.slice(from,end));
     const value=source.slice(0,from)+(slot?hole:"")+source.slice(end);
     return {value,start:from,end:from+(slot?1:0)};
   }
@@ -71,6 +73,14 @@ export function keypadKey(source,start,end,key){
   if(value.length>240)return old;
   const at=start+key.length;
   return {value,start:at,end:at};
+}
+// Capture this before focus: focus handlers can synchronously repaint the glyph.
+export function glyphSelection(glyph,x,emptyEnd){
+  if(!glyph)return [emptyEnd,emptyEnd];
+  const {from,to,left,right,hole}=glyph;
+  if(hole)return [from,to];
+  const at=x<(left+right)/2?from:to;
+  return [at,at];
 }
 export function nextSlot(source,end){
   const i=source.indexOf(hole,end),start=i<0?source.length:i;
@@ -216,11 +226,11 @@ export function mountEditor(input,t,outside=null) {
     const distance=el=>{const r=el.getBoundingClientRect();
       return Math.max(r.left-e.clientX,0,e.clientX-r.right)+2*Math.max(r.top-e.clientY,0,e.clientY-r.bottom);};
     const el=e.target.closest("[data-from]")??spans.reduce((best,x)=>!best||distance(x)<distance(best)?x:best,null);
+    const r=el?.getBoundingClientRect();
+    const selected=glyphSelection(el?{from:Number(el.dataset.from),to:Number(el.dataset.to),
+      left:r.left,right:r.right,hole:el.classList.contains("math-hole")}:null,e.clientX,input.value.length);
     input.focus({preventScroll:true});
-    let at=input.value.length;
-    if(el){const r=el.getBoundingClientRect();at=Number(e.clientX<(r.left+r.right)/2?el.dataset.from:el.dataset.to);}
-    const holeSelected=el?.classList.contains("math-hole");
-    input.setSelectionRange(holeSelected?Number(el.dataset.from):at,holeSelected?Number(el.dataset.to):at);render();
+    input.setSelectionRange(...selected);render();
   });
   for(const event of ["focus","blur","input","keyup","select"])input.addEventListener(event,render);
   function action(pattern) {
