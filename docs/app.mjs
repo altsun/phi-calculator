@@ -1,8 +1,13 @@
 import { parse, evaluate, display, algebra, findZeros } from "./math.mjs";
+import { chooseLanguage, restoreLanguage, message as translate, mathError, mathOutcome } from "./i18n.mjs";
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)];
 const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem("phi:"+k))??f;}catch{return f;}};
 const write=(k,v)=>{try{localStorage.setItem("phi:"+k,JSON.stringify(v));}catch{/* still usable */}};
+let language=restoreLanguage(read);
+const t=key=>translate(language,key);
+const localized=new Map();
+function textFor(el,render){localized.set(el,render);el.textContent=render();}
 let angle=read("angle","deg")==="rad"?"rad":"deg",ans,mode="calc",history=read("history",[]);
 if(!Array.isArray(history))history=[];
 history=history.filter(v=>v&&typeof v.expression==="string"&&typeof v.value==="string"
@@ -11,13 +16,13 @@ const expr=$("#expr"),result=$("#result"),message=$("#message");
 function theme(value){
   document.documentElement.dataset.theme=value;write("theme",value);
   $("#theme").setAttribute("aria-pressed",value==="carbon");
-  $("#theme").textContent=value==="carbon"?"☀ Sáng":"☾ Carbon";
+  $("#theme").textContent=t(value==="carbon"?"light":"carbon");
   draw();
 }
 $("#theme").onclick=()=>theme(document.documentElement.dataset.theme==="carbon"?"light":"carbon");
 function syncAngle(){
   $("#angle").textContent=angle.toUpperCase();
-  $("#angle").setAttribute("aria-label",angle==="deg"?"Đơn vị góc: độ":"Đơn vị góc: radian");
+  $("#angle").setAttribute("aria-label",t(angle==="deg"?"degrees":"radians"));
 }
 syncAngle();
 $("#angle").onclick=()=>{angle=angle==="deg"?"rad":"deg";syncAngle();write("angle",angle);};
@@ -36,20 +41,21 @@ function save(entry){
 function showHistory(){
   const list=$("#history");list.replaceChildren();$("#empty").hidden=history.length>0;$("#clear").disabled=!history.length;
   for(const h of history){const li=make("li"),b=make("button");b.type="button";
-    b.append(make("span",h.expression),make("strong",h.value));
-    b.onclick=()=>{switchMode(h.mode);if(h.mode==="calc"){expr.value=h.expression;result.textContent=h.value;message.textContent="";expr.focus();}
-      else{$("#poly").value=h.expression;$("#operation").value=h.operation;$("#poly-result").textContent=h.value;$("#poly").focus();}};
+    const rendered=h.mode==="algebra"?mathOutcome(language,h.value):h.value;
+    b.append(make("span",h.expression),make("strong",rendered));
+    b.onclick=()=>{switchMode(h.mode);if(h.mode==="calc"){expr.value=h.expression;result.textContent=h.value;textFor(message,()=>"");expr.focus();}
+      else{$("#poly").value=h.expression;$("#operation").value=h.operation;$("#poly-result").classList.remove("error");textFor($("#poly-result"),()=>mathOutcome(language,h.value));$("#poly").focus();}};
     li.append(b);list.append(li);}
 }
-showHistory();$("#clear").onclick=()=>{if(confirm("Xóa lịch sử trên thiết bị này?")){history=[];write("history",history);showHistory();}};
+showHistory();$("#clear").onclick=()=>{if(confirm(t("confirmClear"))){history=[];write("history",history);showHistory();}};
 function calculate(){
   const src=expr.value.trim();if(!src)return;
   try{const value=evaluate(parse(src),{ans,angle});ans=value;const s=display(value);
-    result.textContent=s;message.textContent="";save({mode:"calc",expression:src,value:s});
-  }catch(e){message.textContent=e.message;}
+    result.textContent=s;textFor(message,()=>"");save({mode:"calc",expression:src,value:s});
+  }catch(e){textFor(message,()=>mathError(language,e.message));}
 }
 function input(text){
-  message.textContent="";
+  textFor(message,()=>"");
   if(text==="="){calculate();return;}
   if(text==="AC"){expr.value="";result.textContent="0";return;}
   const [a,b]=[expr.selectionStart??0,expr.selectionEnd??0];
@@ -67,15 +73,15 @@ for(const [id,entries] of buttons) for(const item of entries){
   b.type="button";if(label==="=")b.classList.add("equal");
   if(["AC","⌫","÷","×","−","+"].includes(label))b.classList.add("operator");
   if(id==="keys"&&["0","."].includes(label))b.style.gridColumn="span 2";
-  if(label==="⌫")b.setAttribute("aria-label","Xóa một ký tự");
-  if(label==="AC")b.setAttribute("aria-label","Xóa biểu thức");
+  if(label==="⌫")b.dataset.i18nAriaLabel="backspace";
+  if(label==="AC")b.dataset.i18nAriaLabel="clearExpression";
   b.onpointerdown=e=>e.preventDefault();b.onclick=()=>input(value);$("#"+id).append(b);
 }
 expr.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();calculate();}if(e.key==="Escape")input("AC");};
 $("#algebra-form").onsubmit=e=>{
   e.preventDefault();const field=$("#poly"),out=$("#poly-result"),src=field.value.trim(),operation=$("#operation").value;
-  try{const value=algebra(src,operation);out.classList.remove("error");out.textContent=value;save({mode:"algebra",operation,expression:src,value});}
-  catch(error){out.classList.add("error");out.textContent=error.message;}
+  try{const value=algebra(src,operation);out.classList.remove("error");textFor(out,()=>mathOutcome(language,value));save({mode:"algebra",operation,expression:src,value});}
+  catch(error){out.classList.add("error");textFor(out,()=>mathError(language,error.message));}
 };
 for(const b of all("[data-example]"))b.onclick=()=>{$("#poly").value=b.dataset.example;$("#operation").value=b.dataset.operation;$("#algebra-form").requestSubmit();};
 
@@ -85,8 +91,8 @@ let graphs=[], serial=0, view={cx:0,cy:0,w:16,h:12}, markers=[], cursor, pointer
 function series(value=""){
   if($("#series").children.length>=4)return;
   const id="f"+(++serial),row=make("div",undefined,"series-row"),l=make("label"),i=make("input");
-  i.id=id;i.maxLength=240;i.autocomplete="off";i.spellcheck=false;i.placeholder="Ví dụ sin(x)";i.value=value;l.htmlFor=id;
-  const remove=make("button","×","outline");remove.type="button";remove.setAttribute("aria-label","Bỏ hàm này");
+  i.id=id;i.maxLength=240;i.autocomplete="off";i.spellcheck=false;i.dataset.i18nPlaceholder="functionExample";i.placeholder=t("functionExample");i.value=value;l.htmlFor=id;
+  const remove=make("button","×","outline");remove.type="button";remove.dataset.i18nAriaLabel="removeFunction";remove.setAttribute("aria-label",t("removeFunction"));
   remove.onclick=()=>{if($("#series").children.length>1){row.remove();labels();loadGraph();}};
   row.append(l,i,remove);$("#series").append(row);labels();
 }
@@ -94,16 +100,16 @@ function labels(){
   all(".series-row").forEach((r,i)=>{r.firstChild.textContent=`f${i+1}(x)`;r.firstChild.style.color=colors[i];r.lastChild.disabled=$("#series").children.length<2;});
   $("#add").disabled=$("#series").children.length>=4;
 }
-function graphNote(text,err=false){const q=$("#graph-result");q.textContent=text;q.classList.toggle("error",err);}
+function graphNote(render,err=false){const q=$("#graph-result");textFor(q,render);q.classList.toggle("error",err);}
 function loadGraph(){
   try{
     const next=all(".series-row input").map((f,i)=>{
       const source=f.value.trim().replace(/^y\s*=\s*/i,"");if(!source)return null;
       const tree=parse(source);return {name:`f${i+1}`,color:colors[i],fn:x=>+evaluate(tree,{x,angle:"rad",approx:true})};
     }).filter(Boolean);
-    if(!next.length)throw Error("Hãy nhập ít nhất một hàm.");
-    graphs=next;markers=[];graphNote("Kết quả số gần đúng trong vùng đang xem.");draw();return true;
-  }catch(e){graphNote(e.message,true);return false;}
+    if(!next.length){graphNote(()=>t("graphEmpty"),true);return false;}
+    graphs=next;markers=[];graphNote(()=>t("graphInitial"));draw();return true;
+  }catch(e){graphNote(()=>mathError(language,e.message),true);return false;}
 }
 series("x^2-5x+6");series("0");loadGraph();
 $("#add").onclick=()=>{series();all(".series-row input").at(-1)?.focus();};
@@ -142,7 +148,7 @@ function draw(){
 }
 function resetGraph(){view={cx:0,cy:0,w:16,h:12};cursor=null;changedView();}
 function changedView(){
-  if(markers.length)graphNote("Vùng nhìn đã đổi. Bấm tìm nghiệm hoặc giao điểm để cập nhật.");
+  if(markers.length)graphNote(()=>t("viewChanged"));
   markers=[];draw();
 }
 function zoom(f){if(view.w*f>1e-4&&view.w*f<1e6){view.w*=f;view.h*=f;changedView();}}
@@ -163,13 +169,13 @@ canvas.onpointerup=e=>{
   if(pointer?.id!==e.pointerId)return;
   if(!pointer.moved){const b=canvas.getBoundingClientRect(),x=view.cx+((e.clientX-b.left)/b.width-.5)*view.w,
     y=view.cy-( (e.clientY-b.top)/b.height-.5)*view.h;
-    cursor={x,y};$("#coordinates").textContent=`x ≈ ${label(x)} · y ≈ ${label(y)}`;draw();}
+    cursor={x,y};textFor($("#coordinates"),()=>`x ≈ ${label(x)} · y ≈ ${label(y)}`);draw();}
   pointer=null;
 };
 canvas.onpointercancel=()=>{pointer=null;};
 function analyze(cross){
   if(!loadGraph())return;
-  if(cross&&graphs.length<2){graphNote("Cần ít nhất hai hàm để tìm giao điểm.",true);return;}
+  if(cross&&graphs.length<2){graphNote(()=>t("crossNeedsTwo"),true);return;}
   const pairs=[];
   for(let i=0;i<graphs.length;i++)if(cross){for(let j=i+1;j<graphs.length;j++)pairs.push([graphs[i],graphs[j]]);}
   else pairs.push([graphs[i],null]);
@@ -177,13 +183,29 @@ function analyze(cross){
   for(const [a,b] of pairs){
     const result=findZeros(x=>a.fn(x)-(b?b.fn(x):0),x0,x1);
     const name=b?`${a.name} / ${b.name}`:a.name;
-    if(result.coincident){lines.push(name+": trùng nhau tại các điểm mẫu");continue;}
+    if(result.coincident){lines.push(()=>name+": "+t("coincident"));continue;}
     const visible=result.roots.map(x=>({x,y:b?safe(a.fn,x):0})).filter(p=>p.y>=y0&&p.y<=y1);
     markers.push(...visible);
-    lines.push(name+": "+(visible.length?visible.map(p=>b?`(${label(p.x)}; ${label(p.y)})`:label(p.x)).join(" · "):"chưa tìm thấy"));
+    lines.push(()=>name+": "+(visible.length?visible.map(p=>b?`(${label(p.x)}; ${label(p.y)})`:label(p.x)).join(" · "):t("notFound")));
   }
-  graphNote([cross?"Giao điểm gần đúng":"Nghiệm gần đúng",...lines].join("\n"));draw();
+  graphNote(()=>[t(cross?"approxCross":"approxRoots"),...lines.map(line=>line())].join("\n"));draw();
 }
 $("#roots").onclick=()=>analyze(false);$("#cross").onclick=()=>analyze(true);
 new ResizeObserver(draw).observe(canvas);
 theme(read("theme","light")==="carbon"?"carbon":"light");
+
+function applyLanguage(){
+  document.documentElement.lang=language;
+  $("#language").value=language;
+  for(const el of all("[data-i18n]")) if(!localized.has(el))el.textContent=t(el.dataset.i18n);
+  for(const attr of ["aria-label","placeholder","content"])for(const el of all(`[data-i18n-${attr}]`))
+    el.setAttribute(attr,t(el.getAttribute(`data-i18n-${attr}`)));
+  for(const [el,render] of localized)el.textContent=render();
+  syncAngle();showHistory();
+  $("#theme").textContent=t(document.documentElement.dataset.theme==="carbon"?"light":"carbon");
+}
+$("#language").onchange=e=>{
+  language=chooseLanguage(e.target.value,write);
+  applyLanguage();
+};
+applyLanguage();
