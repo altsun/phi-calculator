@@ -81,6 +81,28 @@ with sync_playwright() as p:
     expect(blocked.get_by_role("button", name="Graph", exact=True)).to_be_visible()
     blocked.reload()
     expect(blocked.locator("html")).to_have_attribute("lang", "vi")
+    legacy = browser.new_page()
+    legacy.on("pageerror", lambda error: errors.append(str(error)))
+    legacy.add_init_script("delete Object.hasOwn;")
+    legacy.goto(base)
+    legacy.evaluate("""() => {
+        localStorage.setItem('phi:language', JSON.stringify('en'));
+        localStorage.setItem('phi:history', JSON.stringify([
+            {mode: 'algebra', operation: 'solve', expression: 'x^2+1', value: 'Không có nghiệm thực'}
+        ]));
+    }""")
+    legacy.reload()
+    expect(legacy.locator("#history")).to_contain_text("No real solutions")
+    legacy.locator("#expr").fill("1/0")
+    legacy.locator("#expr").press("Enter")
+    expect(legacy.locator("#message")).to_have_text("Cannot divide by zero.")
+    legacy.get_by_role("button", name="Graph", exact=True).click()
+    legacy.locator("#series input").first.fill("@")
+    legacy.get_by_role("button", name="Plot graph").click()
+    expect(legacy.locator("#graph-result")).to_have_text("Invalid character.")
+    legacy.locator("#language").select_option("vi")
+    expect(legacy.locator("#graph-result")).to_have_text("Ký tự không hợp lệ.")
+    expect(legacy.locator("#history")).to_contain_text("Không có nghiệm thực")
     assert not errors, errors
     browser.close()
     print("Chromium: language switch, live content, preferences, history, 320px layout, and storage failure passed.")

@@ -93,3 +93,40 @@ assert.throws(() => verifyFactorNotice((language, value) =>
   language === "en" ? value.replace(/ \(chưa tìm thấy nhân tử hữu tỉ\)$/, " (no rational factor found)") : value),
 { name: "AssertionError" });
 console.log(`${factorCases} factor output cases pass; previous end-anchored rewrite rejected.`);
+
+// Model the older runtime surface and exhaust the selected lookup classes.
+const errorsWithoutHasOwn = [
+  ["Không thể chia cho 0.", "Cannot divide by zero."],
+  ["Ký tự không hợp lệ.", "Invalid character."],
+  ["Chưa có giá trị cho ans.", "No value is available for ans."],
+  ...["toString", "constructor", "__proto__", "unexpected text"].map(value => [value, null]),
+];
+const outcomesWithoutHasOwn = [
+  ["Vô nghiệm", "No solution"], ["Vô số nghiệm", "Infinitely many solutions"],
+  ["Không có nghiệm thực", "No real solutions"], ["toString", "toString"],
+  ["constructor", "constructor"], ["__proto__", "__proto__"], ["x = 3", "x = 3"],
+];
+const hasOwn = Object.hasOwn;
+let legacyCases = 0;
+try {
+  Object.hasOwn = undefined;
+  for (const language of ["vi", "en"]) {
+    for (const [source, english] of errorsWithoutHasOwn) {
+      const expected = english === null ? message(language, "unexpected") :
+        language === "en" ? english : source;
+      assert.equal(mathError(language, source), expected);
+      legacyCases++;
+    }
+    for (const [source, english] of outcomesWithoutHasOwn) {
+      assert.equal(mathOutcome(language, source), language === "en" ? english : source);
+      legacyCases++;
+    }
+  }
+  // Negative control: the previous lookup depended on this missing method.
+  assert.throws(() => Object.hasOwn({}, "key"), TypeError);
+  // Negative control: a truthiness/normal lookup mistakes inherited keys for translations.
+  assert.notEqual(({ "Vô nghiệm": "No solution" }).constructor, "constructor");
+} finally {
+  Object.hasOwn = hasOwn;
+}
+console.log(`${legacyCases} compatibility lookup cases pass without Object.hasOwn.`);

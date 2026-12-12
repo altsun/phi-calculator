@@ -151,10 +151,12 @@ export function chooseLanguage(value, write) {
   return language;
 }
 export const message = (language, key) => catalogs[normalizeLanguage(language)][key];
+// Keep localization usable on browsers without Object.hasOwn.
+const owns = (record, key) => Object.prototype.hasOwnProperty.call(record, key);
 export function mathError(language, value) {
   const variable = /^Chưa có giá trị cho (x|ans)\.$/i.exec(value);
   if (variable) return language === "en" ? `No value is available for ${variable[1]}.` : value;
-  if (typeof value === "string" && Object.hasOwn(errors, value))
+  if (typeof value === "string" && owns(errors, value))
     return language === "en" ? errors[value] : value;
   return message(language, "unexpected");
 }
@@ -165,7 +167,7 @@ const outcomes = {
 };
 export function mathOutcome(language, value) {
   if (language !== "en") return value;
-  if (Object.hasOwn(outcomes, value)) return outcomes[value];
+  if (owns(outcomes, value)) return outcomes[value];
   return value.replace(/ \(nghiệm kép\)$/, " (double root)")
     .replace(/ \(chưa tìm thấy nhân tử hữu tỉ\)(?=(?: = 0)?$)/, " (no rational factor found)");
 }
