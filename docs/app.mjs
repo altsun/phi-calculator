@@ -1,4 +1,5 @@
-import { parse, evaluate, display, algebra, findZeros } from "./math.mjs";
+import { mountEditor, refreshEditor, keypadKey } from "./editor.mjs";
+import { parse, evaluate, display, algebra, findZeros, solveEquation, approximateEquation } from "./math.mjs";
 import { chooseLanguage, restoreLanguage, message as translate, mathError, mathOutcome } from "./i18n.mjs";
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)];
 const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -13,6 +14,12 @@ if(!Array.isArray(history))history=[];
 history=history.filter(v=>v&&typeof v.expression==="string"&&typeof v.value==="string"
   &&["calc","algebra"].includes(v.mode)).slice(0,50);
 const expr=$("#expr"),result=$("#result"),message=$("#message");
+const poly=$("#poly"),range=$("#solve-range");
+mountEditor(expr,t,$("#calc-edit-controls"));mountEditor(poly,t);
+let pendingApprox=null;
+function resetApprox(){
+  pendingApprox=null;range.hidden=true;
+}
 function theme(value){
   document.documentElement.dataset.theme=value;write("theme",value);
   $("#theme").setAttribute("aria-pressed",value==="carbon");
@@ -21,7 +28,7 @@ function theme(value){
 }
 $("#theme").onclick=()=>theme(document.documentElement.dataset.theme==="carbon"?"light":"carbon");
 function syncAngle(){
-  $("#angle").textContent=angle.toUpperCase();
+  $("#angle").textContent=$("#angle-status").textContent=angle.toUpperCase();
   $("#angle").setAttribute("aria-label",t(angle==="deg"?"degrees":"radians"));
 }
 syncAngle();
@@ -43,8 +50,8 @@ function showHistory(){
   for(const h of history){const li=make("li"),b=make("button");b.type="button";
     const rendered=h.mode==="algebra"?mathOutcome(language,h.value):h.value;
     b.append(make("span",h.expression),make("strong",rendered));
-    b.onclick=()=>{switchMode(h.mode);if(h.mode==="calc"){expr.value=h.expression;result.textContent=h.value;textFor(message,()=>"");expr.focus();}
-      else{$("#poly").value=h.expression;$("#operation").value=h.operation;$("#poly-result").classList.remove("error");textFor($("#poly-result"),()=>mathOutcome(language,h.value));$("#poly").focus();}};
+    b.onclick=()=>{switchMode(h.mode);if(h.mode==="calc"){expr.value=h.expression;refreshEditor(expr);result.textContent=h.value;textFor(message,()=>"");expr.focus();}
+      else{resetApprox();poly.value=h.expression;refreshEditor(poly);$("#operation").value=h.operation;$("#poly-result").classList.remove("error");textFor($("#poly-result"),()=>mathOutcome(language,h.value));$("#poly").focus();}};
     li.append(b);list.append(li);}
 }
 showHistory();$("#clear").onclick=()=>{if(confirm(t("confirmClear"))){history=[];write("history",history);showHistory();}};
@@ -57,15 +64,15 @@ function calculate(){
 function input(text){
   textFor(message,()=>"");
   if(text==="="){calculate();return;}
-  if(text==="AC"){expr.value="";result.textContent="0";return;}
   const [a,b]=[expr.selectionStart??0,expr.selectionEnd??0];
-  if(text==="⌫")expr.setRangeText("",a===b?Math.max(0,a-1):a,b,"end");
-  else if(expr.value.length-(b-a)+text.length<=240)expr.setRangeText(text,a,b,"end");
-  expr.focus();
+  const change=keypadKey(expr.value,a,b,text);
+  if(change.value!==expr.value)expr.value=change.value;
+  expr.focus({preventScroll:true});expr.setSelectionRange(change.start,change.end);refreshEditor(expr);
+  if(text==="AC")result.textContent="0";
 }
 const buttons=[
   ["sci",[["sin","sin("],["cos","cos("],["tan","tan("],["sin⁻¹","asin("],["cos⁻¹","acos("],["tan⁻¹","atan("],
-    ["ln","ln("],["log","log("],["√","√("],["xʸ","^"],["n!","!"],["abs","abs("],
+    ["ln","ln("],["log₁₀","log("],["n!","!"],
     ["π","π"],["e","e"],["(","("],[")",")"],["%","%"],["Ans","Ans"]]],
   ["keys",["AC","⌫","÷","×","7","8","9","−","4","5","6","+","1","2","3","=","0","."]]];
 for(const [id,entries] of buttons) for(const item of entries){
@@ -78,12 +85,39 @@ for(const [id,entries] of buttons) for(const item of entries){
   b.onpointerdown=e=>e.preventDefault();b.onclick=()=>input(value);$("#"+id).append(b);
 }
 expr.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();calculate();}if(e.key==="Escape")input("AC");};
+poly.addEventListener("input",()=>{
+  if(pendingApprox!==null){resetApprox();textFor($("#poly-result"),()=>t("algebraInitial"));}
+});
+$("#operation").addEventListener("change",()=>{
+  if(pendingApprox!==null){resetApprox();textFor($("#poly-result"),()=>t("algebraInitial"));}
+});
 $("#algebra-form").onsubmit=e=>{
-  e.preventDefault();const field=$("#poly"),out=$("#poly-result"),src=field.value.trim(),operation=$("#operation").value;
-  try{const value=algebra(src,operation);out.classList.remove("error");textFor(out,()=>mathOutcome(language,value));save({mode:"algebra",operation,expression:src,value});}
-  catch(error){out.classList.add("error");textFor(out,()=>mathError(language,error.message));}
+  e.preventDefault();const out=$("#poly-result"),src=poly.value.trim(),operation=$("#operation").value;
+  resetApprox();out.classList.remove("error");
+  try{
+    const solved=operation==="solve"?solveEquation(src):{kind:"exact",value:algebra(src,operation)};
+    if(solved.kind==="unsupported"){
+      pendingApprox=src;range.hidden=false;
+      textFor(out,()=>t("approxOffer"));$("#interval-from").focus();return;
+    }
+    textFor(out,()=>mathOutcome(language,solved.value));save({mode:"algebra",operation,expression:src,value:solved.value});
+  }catch(error){out.classList.add("error");textFor(out,()=>mathError(language,error.message));}
 };
-for(const b of all("[data-example]"))b.onclick=()=>{$("#poly").value=b.dataset.example;$("#operation").value=b.dataset.operation;$("#algebra-form").requestSubmit();};
+range.onsubmit=e=>{
+  e.preventDefault();const out=$("#poly-result");
+  if(pendingApprox===null||pendingApprox!==poly.value.trim())return;
+  out.classList.remove("error");
+  try{
+    const from=$("#interval-from"),to=$("#interval-to");
+    const checked=approximateEquation(pendingApprox,from.valueAsNumber,to.valueAsNumber);
+    if(checked.kind!=="approximate"){textFor(out,()=>t(checked.kind));return;}
+    textFor(out,()=>checked.roots.length?
+      t("approxRoots")+": "+checked.roots.map(x=>"x ≈ "+display(x)).join(" · ")+"\n"+t("approxNotProof")
+      :t("noApproxRoots"));
+  }catch(error){out.classList.add("error");textFor(out,()=>mathError(language,error.message));}
+};
+$("#close-range").onclick=()=>{resetApprox();textFor($("#poly-result"),()=>t("algebraInitial"));poly.focus();};
+for(const b of all("[data-example]"))b.onclick=()=>{poly.value=b.dataset.example;refreshEditor(poly);$("#operation").value=b.dataset.operation;$("#algebra-form").requestSubmit();};
 
 const canvas=$("#canvas"),ctx=canvas.getContext("2d");
 const colors=["#325fd7","#d66335","#219877","#a657c6"];
@@ -94,7 +128,7 @@ function series(value=""){
   i.id=id;i.maxLength=240;i.autocomplete="off";i.spellcheck=false;i.dataset.i18nPlaceholder="functionExample";i.placeholder=t("functionExample");i.value=value;l.htmlFor=id;
   const remove=make("button","×","outline");remove.type="button";remove.dataset.i18nAriaLabel="removeFunction";remove.setAttribute("aria-label",t("removeFunction"));
   remove.onclick=()=>{if($("#series").children.length>1){row.remove();labels();loadGraph();}};
-  row.append(l,i,remove);$("#series").append(row);labels();
+  row.append(l,i,remove);$("#series").append(row);mountEditor(i,t);labels();
 }
 function labels(){
   all(".series-row").forEach((r,i)=>{r.firstChild.textContent=`f${i+1}(x)`;r.firstChild.style.color=colors[i];r.lastChild.disabled=$("#series").children.length<2;});
@@ -201,7 +235,7 @@ function applyLanguage(){
   for(const attr of ["aria-label","placeholder","content"])for(const el of all(`[data-i18n-${attr}]`))
     el.setAttribute(attr,t(el.getAttribute(`data-i18n-${attr}`)));
   for(const [el,render] of localized)el.textContent=render();
-  syncAngle();showHistory();
+  syncAngle();showHistory();for(const field of all(".math-field input"))refreshEditor(field);
   $("#theme").textContent=t(document.documentElement.dataset.theme==="carbon"?"light":"carbon");
 }
 $("#language").onchange=e=>{
