@@ -128,8 +128,10 @@ export function evaluate(t,{x,ans,angle="deg",approx=false}={}){
       case "post": {
         const a=go(t[2]);
         if(t[1]==="%")return a instanceof Q?a.div(new Q(100n)):a/100;
-        if(!Number.isInteger(+a)||+a<0||+a>120)throw Error("Giai thừa nhận số nguyên từ 0 đến 120.");
-        let p=1n;for(let i=2n;i<=BigInt(+a);i++)p*=i;
+        const valid=a instanceof Q?a.d===1n&&a.n>=0n&&a.n<=120n:Number.isInteger(a)&&a>=0&&a<=120;
+        if(!valid)throw Error("Giai thừa nhận số nguyên từ 0 đến 120.");
+        const n=a instanceof Q?a.n:BigInt(a);
+        let p=1n;for(let i=2n;i<=n;i++)p*=i;
         return approx?finite(Number(p)):new Q(p);
       }
       case "op": {
@@ -344,6 +346,16 @@ export function approximateEquation(src,a,b){
   if(!Number.isFinite(a)||!Number.isFinite(b)||a>=b||Math.max(Math.abs(a),Math.abs(b))>1e6||b-a<1e-8)
     return {kind:"badInterval"};
   const [left,right]=equationTrees(src);
+  // Confirm sampled equality using bounded rationals at the decimal
+  // coordinate we can display. A mixed/unsupported evaluation is not proof.
+  function exactEquality(x){
+    try{
+      const env={x:literal(String(x)),angle:"rad"};
+      const u=evaluate(left,env),v=evaluate(right,env);
+      if(u instanceof Q&&v instanceof Q)return u.n*v.d===v.n*u.d;
+    }catch{/* Exact arithmetic may be outside its bounds. */}
+    return null;
+  }
   function probe(x){
     try{
       const env={x,angle:"rad",approx:true},u=+evaluate(left,env),v=+evaluate(right,env);
@@ -353,7 +365,13 @@ export function approximateEquation(src,a,b){
       // that could overflow. Use an overflow-safe measure of closeness.
       const magnitude=Number.isFinite(difference)?Math.abs(difference):
         Math.abs(u/2-v/2); // when overflowed, still enormous and finite
-      return {x,sign:u===v?0:u<v?-1:1,magnitude};
+      if(u===v){
+        const equal=exactEquality(x);
+        // A known unequal sample is finite, but its rounded residual is
+        // unreliable. Do not use it as root evidence or to extend a bracket.
+        return {x,sign:equal===false?null:0,magnitude,confirmed:equal===true};
+      }
+      return {x,sign:u<v?-1:1,magnitude};
     }catch{return null;}
   }
   const divisions=768,step=(b-a)/divisions;
@@ -363,21 +381,27 @@ export function approximateEquation(src,a,b){
   const roots=[];
   function add(x){if(roots.length<32&&!roots.some(y=>Math.abs(x-y)<step/20))roots.push(x);}
   // Identically-zero runs on subintervals are not isolated roots. Keep only
-  // an evaluated zero with at least one nonzero finite neighbor and no adjacent zero.
+  // a rationally confirmed zero with a signed finite neighbor and no adjacent zero.
   for(let i=0;i<samples.length;i++){
     const s=samples[i],before=samples[i-1],after=samples[i+1];
-    if(s?.sign===0&&before?.sign!==0&&after?.sign!==0&&(before||after))add(s.x);
+    if(s?.confirmed&&before?.sign!==0&&after?.sign!==0&&(before?.sign||after?.sign))add(s.x);
   }
   for(let i=0;i<divisions&&roots.length<32;i++){
-    let lo=samples[i],hi=samples[i+1];
-    if(!lo||!hi||!lo.sign||!hi.sign||lo.sign===hi.sign)continue;
+    let lo=samples[i],hi=samples[i+1],best=null;
+    // A single unconfirmed numerical zero can support an existing crossing,
+    // but only when its two immediate, defined neighbors have opposite signs.
+    if(hi?.sign===0&&!hi.confirmed){
+      best=hi;
+      hi=samples[i+2];
+    }
+    if(!lo?.sign||!hi?.sign||lo.sign===hi.sign)continue;
     const baseline=Math.min(lo.magnitude,hi.magnitude);
-    let best=null;
+    if(best){add(best.x);continue;}
     for(let j=0;j<54;j++){
       const x=lo.x+(hi.x-lo.x)/2;
       if(x===lo.x||x===hi.x)break;
       const s=probe(x);
-      if(!s){best=null;break;}
+      if(!s||s.sign===null){best=null;break;}
       if(!best||s.magnitude<best.magnitude)best=s;
       if(!s.sign)break;
       if(s.sign===lo.sign)lo=s;else hi=s;

@@ -64,6 +64,17 @@ with sync_playwright() as p:
         page.get_by_role("button", name="Tìm gần đúng", exact=True).click()
         expect(page.locator("#poly-result")).to_contain_text("Chưa tìm thấy nghiệm")
 
+        for expression, result in (
+            ("1+abs(x)+1e-18=1", "Chưa tìm thấy nghiệm"),
+            ("1+abs(x)=1", "x ≈ 0"),
+        ):
+            poly.fill(expression)
+            page.get_by_role("button", name="Tính", exact=True).click()
+            page.locator("#interval-from").fill("-1")
+            page.locator("#interval-to").fill("1")
+            page.get_by_role("button", name="Tìm gần đúng", exact=True).click()
+            expect(page.locator("#poly-result")).to_contain_text(result)
+
         page.get_by_role("button", name="Đồ thị", exact=True).click()
         graph = page.locator(".series-row input").first
         graph.fill("log(2,x)")
