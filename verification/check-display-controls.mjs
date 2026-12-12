@@ -14,12 +14,12 @@ function verifyDisplay(index,js){
   assert.match(display,/<span id="angle-status"/);
   assert.doesNotMatch(display,/<button\b/);
   assert.match(index.slice(boundary),/<button[^>]+id="angle"/);
-  assert.match(js,/mountEditor\(expr,t,\$\("#calc-edit-controls"\)\)/);
+  assert.match(js,/mountEditor\(expr,t,\$\("#calc-edit-controls"\)(?:,|\))/);
   assert.match(js,/#angle-status"\)\.textContent=angle\.toUpperCase\(\)/);
 }
 verifyDisplay(html,app);
 assert.throws(()=>verifyDisplay(html.replace('<span id="angle-status"','<button id="angle-status"'),app),{name:"AssertionError"});
-assert.throws(()=>verifyDisplay(html,app.replace('mountEditor(expr,t,$("#calc-edit-controls"))','mountEditor(expr,t)')),{name:"AssertionError"});
+assert.throws(()=>verifyDisplay(html,app.replace('mountEditor(expr,t,$("#calc-edit-controls"),','mountEditor(expr,t,null,')),{name:"AssertionError"});
 for(const tab of ["calc","algebra","graph"]) {
   const toolbar={},calls=[],field={after:x=>calls.push(["near-field",x])},
     outside={prepend:x=>calls.push(["keypad",x])};

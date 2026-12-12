@@ -22,10 +22,12 @@ const zero=new Q(0n),one=new Q(1n);
 const funcs=new Set(["sin","cos","tan","asin","acos","atan","sqrt","cbrt","abs","ln","log","exp","floor","ceil"]);
 // The optional visual tree uses the same grammar as evaluation, with source spans
 // for pointer/caret placement and display-only placeholders for unfinished templates.
-export function parse(input, {visual=false,partial=false}={}){
+export const HISTORY_GRAMMAR=2;
+export const LEGACY_GRAMMAR=1;
+export function parse(input, {visual=false,partial=false,grammar=HISTORY_GRAMMAR}={}){
   const draft=visual&&partial;
   if(draft){
-    try{return parse(input,{visual:true});}catch{/* recover only after full visual parse fails */}
+    try{return parse(input,{visual:true,grammar});}catch{/* recover only after full visual parse fails */}
   }
   if (typeof input!=="string" || input.length>240) throw Error("Biểu thức tối đa 240 ký tự.");
   const aliases={"−":"-","×":"*","·":"*","÷":"/","π":"pi","√":"sqrt"};
@@ -34,7 +36,8 @@ export function parse(input, {visual=false,partial=false}={}){
   const locations=[];
   for(let j=0;j<input.length;j++){
     const n=supers.indexOf(input[j]);
-    const piece=n<0?(aliases[input[j]]??input[j].toLowerCase()):(inSup?"":"^")+n;
+    const splitLegacy=grammar===LEGACY_GRAMMAR&&(n===2||n===3);
+    const piece=n<0?(aliases[input[j]]??input[j].toLowerCase()):(inSup&&!splitLegacy?"":"^")+n;
     inSup=n>=0;
     normalized+=piece;
     for(let c=0;c<piece.length;c++)locations.push(j);
@@ -196,10 +199,10 @@ export function polyText(p){
     out+=(c.n<0n?(out?" − ":"−"):(out?" + ":""))+(i&&a.n===a.d?"":`${a}${i&&a.d!==1n?"·":""}`)+power(i);
   }return out||"0";
 }
-function parts(src){
+function parts(src,grammar){
   const pair=src.split("=");if(pair.length>2)throw Error("Chỉ dùng một dấu =.");
-  const a=polynomial(parse(pair[0]));
-  return pair.length===2?pAdd(a,pNeg(polynomial(parse(pair[1])))):a;
+  const a=polynomial(parse(pair[0],{grammar}));
+  return pair.length===2?pAdd(a,pNeg(polynomial(parse(pair[1],{grammar})))):a;
 }
 function divlinear(p,r){
   const q=Array(p.length-1);q[q.length-1]=p.at(-1);
@@ -233,8 +236,8 @@ function factor(p){
   if(!roots.length) return polyText(p)+" (chưa tìm thấy nhân tử hữu tỉ)";
   return (String(lead)==="1"?"":`(${lead}) · `)+roots.map(r=>`(${polyText([r.neg(),one])})`).join(" · ")+(q.length>1?` · (${polyText(q)})`:"");
 }
-export function algebra(src,mode){
-  const p=parts(src);
+export function algebra(src,mode,grammar=HISTORY_GRAMMAR){
+  const p=parts(src,grammar);
   if(mode==="expand")return polyText(p)+(src.includes("=")?" = 0":"");
   if(mode==="factor")return factor(p)+(src.includes("=")?" = 0":"");
   if(mode!=="solve"||p.length>3)throw Error("Hỗ trợ giải phương trình bậc 1 và bậc 2.");
@@ -277,22 +280,22 @@ export function findZeros(fn,a,b,c=768){
   add(b,1e-12);return {roots:points.sort((x,y)=>x-y),coincident:false};
 }
 
-// History entries without a grammar version were produced before sequential
-// superscript digits were combined. Restore that notation losslessly.
-export const HISTORY_GRAMMAR = 2;
-export function replayExpression(entry){
-  return entry.grammar===HISTORY_GRAMMAR?entry.expression:entry.expression.replace(/[²³]{2,}/g,
-    chars=>[...chars].map(c=>c==="²"?"^2":"^3").join(""));
+// Keep legacy text within the same 240-character budget. Select its
+// historical interpretation rather than expanding the user's expression.
+export function replayGrammar(entry){
+  return entry.grammar!==HISTORY_GRAMMAR&&hasLegacySuperscripts(entry.expression)?
+    LEGACY_GRAMMAR:HISTORY_GRAMMAR;
 }
+export const hasLegacySuperscripts=source=>/[²³]{2}/u.test(source);
 export const formatIntervalRoot = number => String(number);
 
 const methodLimit=new Set(["Kết quả chính xác quá lớn.","Hỗ trợ đa thức đến bậc 12.","Số mũ vượt giới hạn."]);
 const polynomialUnsupported="Chỉ hỗ trợ đa thức một biến x với hệ số hữu tỉ.";
 const unsupported = () => ({kind:"unsupported"});
-function equationTrees(src) {
+function equationTrees(src,grammar) {
   const sides=src.split("=");
   if(sides.length>2)throw Error("Chỉ dùng một dấu =.");
-  return [parse(sides[0]),sides.length===2?parse(sides[1]):["num","0"]];
+  return [parse(sides[0],{grammar}),sides.length===2?parse(sides[1],{grammar}):["num","0"]];
 }
 function rationalConstant(tree){
   try{const p=polynomial(tree);if(p.length===1)return p[0];}
@@ -332,9 +335,9 @@ function invertSide(node,rhs) {
   roots.sort((a,b)=>Number(a.n*b.d-b.n*a.d));
   return {kind:"exact",value:roots.map((v,i)=>`${roots.length===1?"x":i===0?"x₁":"x₂"} = ${v}`).join("   ·   "),roots};
 }
-export function solveEquation(src) {
-  const [left,right]=equationTrees(src);
-  try{return {kind:"exact",value:algebra(src,"solve")};}
+export function solveEquation(src,grammar=HISTORY_GRAMMAR) {
+  const [left,right]=equationTrees(src,grammar);
+  try{return {kind:"exact",value:algebra(src,"solve",grammar)};}
   catch(e){
     if(methodLimit.has(e.message))return unsupported();
     if(![polynomialUnsupported,"Hỗ trợ giải phương trình bậc 1 và bậc 2."].includes(e.message))throw e;
@@ -342,10 +345,10 @@ export function solveEquation(src) {
   try{return invertSide(left,rationalConstant(right))??invertSide(right,rationalConstant(left))??unsupported();}
   catch(e){if(methodLimit.has(e.message))return unsupported();throw e;}
 }
-export function approximateEquation(src,a,b){
+export function approximateEquation(src,a,b,grammar=HISTORY_GRAMMAR){
   if(!Number.isFinite(a)||!Number.isFinite(b)||a>=b||Math.max(Math.abs(a),Math.abs(b))>1e6||b-a<1e-8)
     return {kind:"badInterval"};
-  const [left,right]=equationTrees(src);
+  const [left,right]=equationTrees(src,grammar);
   // Confirm sampled equality using bounded rationals at the decimal
   // coordinate we can display. A mixed/unsupported evaluation is not proof.
   function exactEquality(x){
@@ -377,7 +380,7 @@ export function approximateEquation(src,a,b){
   const divisions=768,step=(b-a)/divisions;
   const samples=Array.from({length:divisions+1},(_,i)=>probe(i===divisions?b:a+i*step));
   if(!samples.some(Boolean))return {kind:"noDomain"};
-  if(samples.every(s=>s?.sign===0))return {kind:"indeterminate"};
+  if(samples.every(s=>s===null||s.sign===0))return {kind:"indeterminate"};
   const roots=[];
   function add(x){if(roots.length<32&&!roots.some(y=>Math.abs(x-y)<step/20))roots.push(x);}
   // Identically-zero runs on subintervals are not isolated roots. Keep only

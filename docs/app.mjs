@@ -1,5 +1,5 @@
 import { mountEditor, refreshEditor, keypadKey } from "./editor.mjs";
-import { parse, evaluate, display, algebra, findZeros, solveEquation, approximateEquation, replayExpression, HISTORY_GRAMMAR, formatIntervalRoot } from "./math.mjs";
+import { parse, evaluate, display, algebra, findZeros, solveEquation, approximateEquation, replayGrammar, hasLegacySuperscripts, HISTORY_GRAMMAR, LEGACY_GRAMMAR, formatIntervalRoot } from "./math.mjs";
 import { chooseLanguage, restoreLanguage, message as translate, mathError, mathOutcome } from "./i18n.mjs";
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)];
 const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -15,7 +15,19 @@ history=history.filter(v=>v&&typeof v.expression==="string"&&typeof v.value==="s
   &&["calc","algebra"].includes(v.mode)).slice(0,50);
 const expr=$("#expr"),result=$("#result"),message=$("#message");
 const poly=$("#poly"),range=$("#solve-range");
-mountEditor(expr,t,$("#calc-edit-controls"));mountEditor(poly,t);
+const fieldGrammar=new WeakMap();
+function grammarFor(field){
+  if(fieldGrammar.get(field)===LEGACY_GRAMMAR&&hasLegacySuperscripts(field.value))return LEGACY_GRAMMAR;
+  fieldGrammar.delete(field);
+  return HISTORY_GRAMMAR;
+}
+function restoreField(field,entry){
+  fieldGrammar.set(field,replayGrammar(entry));
+  field.value=entry.expression;
+  refreshEditor(field);
+}
+mountEditor(expr,t,$("#calc-edit-controls"),()=>grammarFor(expr));
+mountEditor(poly,t,null,()=>grammarFor(poly));
 let pendingApprox=null;
 function resetApprox(){
   pendingApprox=null;range.hidden=true;
@@ -41,7 +53,6 @@ function switchMode(next){
 }
 for(const b of all("[data-mode]"))b.onclick=()=>switchMode(b.dataset.mode);
 function save(entry){
-  entry={...entry,grammar:HISTORY_GRAMMAR};
   if(history[0]?.expression!==entry.expression||history[0]?.value!==entry.value||history[0]?.operation!==entry.operation||history[0]?.grammar!==entry.grammar)
     history=[entry,...history].slice(0,50);
   write("history",history);showHistory();
@@ -51,15 +62,16 @@ function showHistory(){
   for(const h of history){const li=make("li"),b=make("button");b.type="button";
     const rendered=h.mode==="algebra"?mathOutcome(language,h.value):h.value;
     b.append(make("span",h.expression),make("strong",rendered));
-    b.onclick=()=>{switchMode(h.mode);if(h.mode==="calc"){expr.value=replayExpression(h);refreshEditor(expr);result.textContent=h.value;textFor(message,()=>"");expr.focus();}
-      else{resetApprox();poly.value=replayExpression(h);refreshEditor(poly);$("#operation").value=h.operation;$("#poly-result").classList.remove("error");textFor($("#poly-result"),()=>mathOutcome(language,h.value));$("#poly").focus();}};
+    b.onclick=()=>{switchMode(h.mode);if(h.mode==="calc"){restoreField(expr,h);result.textContent=h.value;textFor(message,()=>"");expr.focus();}
+      else{resetApprox();restoreField(poly,h);$("#operation").value=h.operation;$("#poly-result").classList.remove("error");textFor($("#poly-result"),()=>mathOutcome(language,h.value));$("#poly").focus();}};
     li.append(b);list.append(li);}
 }
 showHistory();$("#clear").onclick=()=>{if(confirm(t("confirmClear"))){history=[];write("history",history);showHistory();}};
 function calculate(){
   const src=expr.value.trim();if(!src)return;
-  try{const value=evaluate(parse(src),{ans,angle});ans=value;const s=display(value);
-    result.textContent=s;textFor(message,()=>"");save({mode:"calc",expression:src,value:s});
+  const grammar=grammarFor(expr);
+  try{const value=evaluate(parse(src,{grammar}),{ans,angle});ans=value;const s=display(value);
+    result.textContent=s;textFor(message,()=>"");save({mode:"calc",expression:src,grammar,value:s});
   }catch(e){textFor(message,()=>mathError(language,e.message));}
 }
 function input(text){
@@ -95,13 +107,14 @@ $("#operation").addEventListener("change",()=>{
 $("#algebra-form").onsubmit=e=>{
   e.preventDefault();const out=$("#poly-result"),src=poly.value.trim(),operation=$("#operation").value;
   resetApprox();out.classList.remove("error");
+  const grammar=grammarFor(poly);
   try{
-    const solved=operation==="solve"?solveEquation(src):{kind:"exact",value:algebra(src,operation)};
+    const solved=operation==="solve"?solveEquation(src,grammar):{kind:"exact",value:algebra(src,operation,grammar)};
     if(solved.kind==="unsupported"){
       pendingApprox=src;range.hidden=false;
       textFor(out,()=>t("approxOffer"));$("#interval-from").focus();return;
     }
-    textFor(out,()=>mathOutcome(language,solved.value));save({mode:"algebra",operation,expression:src,value:solved.value});
+    textFor(out,()=>mathOutcome(language,solved.value));save({mode:"algebra",operation,expression:src,grammar,value:solved.value});
   }catch(error){out.classList.add("error");textFor(out,()=>mathError(language,error.message));}
 };
 range.addEventListener("input",()=>{
@@ -113,7 +126,7 @@ range.onsubmit=e=>{
   out.classList.remove("error");
   try{
     const from=$("#interval-from"),to=$("#interval-to");
-    const checked=approximateEquation(pendingApprox,from.valueAsNumber,to.valueAsNumber);
+    const checked=approximateEquation(pendingApprox,from.valueAsNumber,to.valueAsNumber,grammarFor(poly));
     if(checked.kind!=="approximate"){textFor(out,()=>t(checked.kind));return;}
     textFor(out,()=>checked.roots.length?
       t("approxRoots")+": "+checked.roots.map(x=>"x ≈ "+formatIntervalRoot(x)).join(" · ")+"\n"+t("approxNotProof")
@@ -121,7 +134,7 @@ range.onsubmit=e=>{
   }catch(error){out.classList.add("error");textFor(out,()=>mathError(language,error.message));}
 };
 $("#close-range").onclick=()=>{resetApprox();textFor($("#poly-result"),()=>t("algebraInitial"));poly.focus();};
-for(const b of all("[data-example]"))b.onclick=()=>{poly.value=b.dataset.example;refreshEditor(poly);$("#operation").value=b.dataset.operation;$("#algebra-form").requestSubmit();};
+for(const b of all("[data-example]"))b.onclick=()=>{fieldGrammar.delete(poly);poly.value=b.dataset.example;refreshEditor(poly);$("#operation").value=b.dataset.operation;$("#algebra-form").requestSubmit();};
 
 const canvas=$("#canvas"),ctx=canvas.getContext("2d");
 const colors=["#325fd7","#d66335","#219877","#a657c6"];

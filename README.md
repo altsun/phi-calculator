@@ -22,7 +22,7 @@ Run `python3 -m http.server 8042 --directory docs` and open `http://127.0.0.1:80
 
 ## Math editor
 
-The browser keeps the original calculation history and preferences. Old consecutive superscript digits are made explicit when restoring legacy history so recalculation retains its old interpretation. Rolling back to an older Phi keeps saved answers visible but may not allow recalculation of newer syntax. Expressions are not sent to a server.
+The browser keeps the original calculation history and preferences. Restored legacy history retains the original text and interprets consecutive ²/³ as chained powers; new entries group superscript digits. The editor keeps that legacy interpretation while the restored expression still contains an adjacent ²/³ pair. Clearing it or replacing it with an example restores current input rules. Rolling back to an older Phi keeps saved answers visible but may not allow recalculation of newer syntax. Expressions are not sent to a server.
 
 - Calculator, Algebra and Graph use one editor. Type or paste `3^5`, `1/2`, `sqrt(9)`, `log(2,8)` (base first), or `abs(-3)`; the editor formats them inside the field. Incomplete text remains editable. Use **Text** for native selection and clipboard behavior, and **Math** to switch back.
 - Use the template buttons to insert placeholders. Tap a slot or use **Next slot**. Editing preserves the source; the display never becomes a second parser or changes precedence. The raw form is always available.
@@ -49,3 +49,6 @@ With Python Playwright and Chromium installed, run `python verification/browser-
 Run `node verification/check-review-regressions.mjs` for 18 implicit multiplication cases, 108 caret-placement cases and 24 sign-changing brackets spanning residual scales from 1e-200 to 1e300. It also checks legacy superscript replay, plain parenthesis deletion, nested absolute bars, method limits, discontinuities, tiny formatted roots and undefined/overflow separation. Sampling still cannot prove numerical completeness.
 
 Run `node verification/check-rounded-roots.mjs` for 375 finite-domain vectors. Integer arithmetic proves the positive-offset family has no real roots for the enumerated coefficients; the zero-offset controls each have one sampled root, including both endpoints. The float-only negative control falsely accepts the center in 180 cases. Additional regressions cover transcendental crossings, a pole, a tiny endpoint root and exact factorial input validation. This checks the isolated-zero acceptance policy for these families, not numerical completeness or other floating-point errors in arbitrary expressions.
+
+
+Run `node verification/check-legacy-replay.mjs` for 36 length/grammar vectors and five defined-domain agreement cases. The oracle checks the chained power independently, verifies original span bounds on visual replay, and rejects the old expansion for valid expressions near the length limit. Domain checks distinguish sampled agreement, no domain, and real disagreements including rounded-but-unequal rational values. These are finite regressions; sampled agreement does not prove identity.

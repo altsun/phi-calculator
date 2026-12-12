@@ -14,7 +14,8 @@ with sync_playwright() as p:
         page.goto(base)
         # Simulate a user coming from the production version without the editor.
         page.evaluate("""localStorage.setItem('phi:history', JSON.stringify([
-            {mode:'calc', expression:'1+1', value:'2'}]));""")
+            {mode:'calc', expression:'1+1', value:'2'},
+            {mode:'calc', expression:Array(60).fill('1²³').join('+'), value:'60'}]));""")
         page.reload()
         expect(page.locator("#history")).to_contain_text("1+1")
         calc = page.locator("#calc")
@@ -23,6 +24,16 @@ with sync_playwright() as p:
 
         def press(name):
             calc.get_by_role("button", name=name, exact=True).click()
+
+        page.locator("#history button").last.click()
+        expect(calc.locator("#expr")).to_have_value("+".join(["1²³"] * 60))
+        press("=")
+        expect(calc.locator("#result")).to_have_text("60")
+        press("Xóa biểu thức")
+        calc.locator("#expr").fill("2²³")
+        press("=")
+        expect(calc.locator("#result")).to_have_text("8388608")
+        press("Xóa biểu thức")
 
         press("1")
         press("Chèn phân số")

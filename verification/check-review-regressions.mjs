@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { approximateEquation, solveEquation, parse, evaluate, formatIntervalRoot, replayExpression,
-  HISTORY_GRAMMAR } from "../docs/math.mjs";
+import { approximateEquation, solveEquation, parse, evaluate, formatIntervalRoot, replayGrammar,
+  HISTORY_GRAMMAR, LEGACY_GRAMMAR } from "../docs/math.mjs";
 import { templateKey, keypadKey, glyphSelection, visualParts } from "../docs/editor.mjs";
 
 let wraps=0;
@@ -60,13 +60,13 @@ for(const x of [small,1e-300,-1e-300,Number.MIN_VALUE,-Number.MIN_VALUE,1.999999
   assert.equal(Number(formatIntervalRoot(x)),x);
 
 for(const expression of ["2²³","3³²","(1+1)²²","2²³²"]){
-  const legacy=replayExpression({expression});
+  const grammar=replayGrammar({expression});
   const oldParserInput=expression.replaceAll("²","^2").replaceAll("³","^3");
-  assert.equal(legacy,oldParserInput);
-  assert.deepEqual(parse(legacy),parse(oldParserInput));
-  assert.equal(replayExpression({expression,grammar:HISTORY_GRAMMAR}),expression);
+  assert.equal(grammar,LEGACY_GRAMMAR);
+  assert.deepEqual(parse(expression,{grammar}),parse(oldParserInput));
+  assert.equal(replayGrammar({expression,grammar:HISTORY_GRAMMAR}),HISTORY_GRAMMAR);
 }
-assert.equal(String(evaluate(parse(replayExpression({expression:"2²³"})))),"256");
+assert.equal(String(evaluate(parse("2²³",{grammar:replayGrammar({expression:"2²³"})}))),"256");
 assert.equal(String(evaluate(parse("2²³"))),"8388608");
 
 // Counterexamples for the previous splicing, residual and root formatting.

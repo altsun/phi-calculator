@@ -17,12 +17,12 @@ export function insertTemplate(source,start,end,pattern) {
 // Reuse the expression grammar to choose the complete operand to the left
 // of the caret. In a partially filled parenthesis, restart only at a slot
 // boundary. The selected source and right-hand suffix remain intact.
-function previousOperand(source,caret){
+function previousOperand(source,caret,grammar){
   const prefix=source.slice(0,caret);
   const starts=[0,...[...prefix.matchAll(/[=(,|]/g)].map(m=>m.index+1)];
   for(const start of starts){
     let tree;
-    try{tree=parse(prefix.slice(start),{visual:true});}catch{continue;}
+    try{tree=parse(prefix.slice(start),{visual:true,grammar});}catch{continue;}
     while((tree[0]==="op"&&tree[1]!=="^")||["neg","positive"].includes(tree[0]))
       tree=tree[0]==="op"?tree[3]:tree[1];
     if(tree[0]==="hole")return null;
@@ -30,13 +30,13 @@ function previousOperand(source,caret){
   }
   return null;
 }
-export function templateKey(source,start,end,pattern){
+export function templateKey(source,start,end,pattern,grammar){
   const old={value:source,start,end};
   let picked=source.slice(start,end);
   let grouped=false;
   const empty=picked===hole;
   if(!picked){
-    const left=previousOperand(source,start);
+    const left=previousOperand(source,start,grammar);
     if(left){start=left.start;picked=source.slice(start,end);grouped=left.group;}
   }else if(empty)picked="";
   const slot=picked||hole;
@@ -86,12 +86,12 @@ export function nextSlot(source,end){
   const i=source.indexOf(hole,end),start=i<0?source.length:i;
   return {value:source,start,end:start+(i<0?0:1)};
 }
-export function visualParts(source){
+export function visualParts(source,grammar){
   const parts=[];
   let offset=0;
   function tryVisual(raw){
     if(!raw.trim()||raw==="=")return null;
-    try{return parse(raw,{visual:true,partial:true});}catch{return null;}
+    try{return parse(raw,{visual:true,partial:true,grammar});}catch{return null;}
   }
   for(const raw of source.split(/(=)/)){
     const tree=tryVisual(raw);
@@ -122,7 +122,7 @@ export function placeEditorControls(field, toolbar, outside) {
   if(outside)outside.prepend(toolbar);
   else field.after(toolbar);
 }
-export function mountEditor(input,t,outside=null) {
+export function mountEditor(input,t,outside=null,grammarFor=()=>undefined) {
   const host=tag("div","math-field"),toolbar=tag("div","math-tools");
   input.before(host);host.append(input);
   const display=tag("div","math-display",host);
@@ -152,7 +152,7 @@ export function mountEditor(input,t,outside=null) {
       if(focused){const e=glyph(display,"\u200b",0,0);e.classList.add("math-caret-l");}
       else display.textContent=input.placeholder;
     }
-    for(const {tree,raw:source,offset} of visualParts(input.value)){
+    for(const {tree,raw:source,offset} of visualParts(input.value,grammarFor())){
       if(!tree){plain(display,source,offset);continue;}
       function paint(parent,node,space=false){
         const [k,p,l,r]=node,from=node.from,to=node.to;
@@ -235,7 +235,7 @@ export function mountEditor(input,t,outside=null) {
   for(const event of ["focus","blur","input","keyup","select"])input.addEventListener(event,render);
   function action(pattern) {
     const a=input.selectionStart??input.value.length,b=input.selectionEnd??a;
-    const v=templateKey(input.value,a,b,pattern);
+    const v=templateKey(input.value,a,b,pattern,grammarFor());
     input.value=v.value;input.focus({preventScroll:true});input.setSelectionRange(v.start,v.end);change();
   }
   for(const [label,pattern,key] of templates){
