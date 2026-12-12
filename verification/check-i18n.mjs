@@ -57,6 +57,11 @@ keys.push("light", "carbon", "degrees", "radians", "backspace", "clearExpression
   "removeFunction", "approxCross", "approxRoots", "unexpected");
 for (const key of new Set(keys)) for (const locale of ["vi", "en"]) assert.ok(message(locale, key)?.trim(), key);
 for (const [, error] of source("math.mjs").matchAll(/throw Error\("([^"]+)"\)/g)) {
+  if(error === "Unsupported exact interval expression") {
+    // The proof interpreter catches this signal and returns unknown evidence.
+    for(const locale of ["vi", "en"]) assert.equal(mathError(locale, error), message(locale, "unexpected"));
+    continue;
+  }
   assert.equal(mathError("vi", error), error);
   assert.notEqual(mathError("en", error), message("en", "unexpected"));
   assert.notEqual(mathError("en", error), error);

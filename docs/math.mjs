@@ -1,7 +1,8 @@
 const abs = n => n < 0n ? -n : n;
 const gcd = (a,b) => b ? gcd(b,a%b) : abs(a);
+const MAX_EXACT_DIGITS=256;
 const bounded = n => {
-  if (abs(n).toString().length > 256) throw Error("Kết quả chính xác quá lớn.");
+  if (abs(n).toString().length > MAX_EXACT_DIGITS) throw Error("Kết quả chính xác quá lớn.");
   return n;
 };
 export class Q {
@@ -371,6 +372,11 @@ export function solveEquation(src,grammar=HISTORY_GRAMMAR) {
 // A proof-only subset, separate from the calculator/graph numeric evaluator.
 // Each pair denotes a + b*pi, with bounded rational coefficients. Unknown
 // subexpressions must not become exact again through rounding, factorial, etc.
+// For reduced p/q the two powers cannot cancel. Reject only when the
+// minimum digit count exceeds Q's limit; Q still decides the boundary.
+function proofPowerFits(n,k){
+  return BigInt(abs(n).toString().length-1)*k<BigInt(MAX_EXACT_DIGITS);
+}
 function exactIntervalValue(tree,x){
   const rational=q=>[q,zero];
   const unknown=()=>{throw Error("Unsupported exact interval expression");};
@@ -405,8 +411,10 @@ function exactIntervalValue(tree,x){
           case "/":return scale(a,one.div(asRational(b)));
           case "^":{
             const p=asRational(a),e=asRational(b);
-            if(e.d!==1n||abs(e.n)>128n)return unknown();
-            return rational(e.n>=0n?new Q(p.n**e.n,p.d**e.n):new Q(p.d**(-e.n),p.n**(-e.n)));
+            const k=abs(e.n);
+            if(e.d!==1n||k>128n)return unknown();
+            if(!proofPowerFits(p.n,k)||!proofPowerFits(p.d,k))return unknown();
+            return rational(e.n>=0n?new Q(p.n**k,p.d**k):new Q(p.d**k,p.n**k));
           }
           default:return unknown();
         }

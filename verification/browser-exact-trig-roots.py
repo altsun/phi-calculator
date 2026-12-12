@@ -32,6 +32,7 @@ with sync_playwright() as p:
         ['1+abs(x)+1e-18=1', -1, 1, []],
         ['tan(pi/2+x)^2=0', -0.5, 0.5, []],
         ['ln(x)=0', 0.5, 1.5, [1]],
+        ['(1+1e-150)^64*1e-100=0', -1, 1, []],
       ];
       for (const [expr,a,b,roots] of cases) {
         const actual = m.approximateEquation(expr,a,b);

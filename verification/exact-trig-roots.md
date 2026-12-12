@@ -97,3 +97,30 @@ symbolic irrational coordinates are not supported by this proof subset.
 An empty list means no candidate was found, not a proof of nonexistence.
 The existing numerical crossing path remains heuristic; this patch does
 not certify all numerical roots or change the separate graph solver.
+
+### Rational power work budget
+
+**Property.** The interval proof evaluator skips powers necessarily outside
+the existing 256-digit rational budget before exponentiation, without pruning
+powers that would fit. It still treats unsupported proofs as unknown.
+
+For a nonzero `D`-digit magnitude and `k = |exponent| > 0`,
+`10^((D-1)k) <= |n|^k < 10^(Dk)`. The numerator and denominator of a
+reduced rational are coprime; their powers remain coprime even when swapped
+for negative exponents. Neither can shrink by reduction. Reject when
+`(D-1)k >= 256` for either component. An admitted positive exponent
+has `Dk <= 255+k <= 383`; construction still checks the original
+256-digit result limit. Zero and exponent zero retain prior semantics
+(including the existing failure for a reciprocal of zero).
+
+**Run:** `node verification/check-proof-power-budget.mjs`. An independent
+repeated-multiplication oracle checked 66,048 signed digit/exponent states.
+Instrumentation verified 11 representative calls and no raw powers for
+`(1+1e-150)^64*1e-100=0` on `[-1,1]` (no roots). Three mutants failed:
+missing guard, missing denominator guard, and an overstrict digit estimate.
+The test also verifies `cos(x)=1` still finds zero. Local Node 24 smoke
+measured about 17 s before the patch and under 100 ms in three patched runs;
+these observations are not latency assertions. The proof bounds this
+exponentiation path, not the entire calculator's runtime. The offline
+Chromium harness includes the regression, but the new case was not executed
+in Chromium in this environment (no executable).
