@@ -1,7 +1,8 @@
 const abs = n => n < 0n ? -n : n;
 const gcd = (a,b) => b ? gcd(b,a%b) : abs(a);
+const MAX_EXACT_DIGITS=256;
 const bounded = n => {
-  if (abs(n).toString().length > 256) throw Error("Kết quả chính xác quá lớn.");
+  if (abs(n).toString().length > MAX_EXACT_DIGITS) throw Error("Kết quả chính xác quá lớn.");
   return n;
 };
 export class Q {
@@ -150,8 +151,12 @@ export function evaluate(t,{x,ans,angle="deg",approx=false}={}){
         const [,op,l,r]=t,a=go(l),b=go(r);
         if(a instanceof Q&&b instanceof Q){
           if(op!== "^")return a[{"+":"add","-":"sub","*":"mul","/":"div"}[op]](b);
-          if(b.d===1n){if(abs(b.n)>128n)throw Error("Số mũ vượt giới hạn.");
-            return b.n>=0n?new Q(a.n**b.n,a.d**b.n):new Q(a.d**(-b.n),a.n**(-b.n));}
+          if(b.d===1n){
+            const k=abs(b.n);
+            if(k>128n)throw Error("Số mũ vượt giới hạn.");
+            if(!proofPowerFits(a.n,k)||!proofPowerFits(a.d,k))throw Error("Kết quả chính xác quá lớn.");
+            return b.n>=0n?new Q(a.n**k,a.d**k):new Q(a.d**k,a.n**k);
+          }
         }
         return finite(ops[op](+a,+b));
       }
@@ -368,17 +373,106 @@ export function solveEquation(src,grammar=HISTORY_GRAMMAR) {
   try{return invertSide(left,rationalConstant(right))??invertSide(right,rationalConstant(left))??unsupported();}
   catch(e){if(methodLimit.has(e.message))return unsupported();throw e;}
 }
+// A proof-only subset, separate from the calculator/graph numeric evaluator.
+// Each pair denotes a + b*pi, with bounded rational coefficients. Unknown
+// subexpressions must not become exact again through rounding, factorial, etc.
+// For reduced p/q the two powers cannot cancel. Reject only when the
+// minimum digit count exceeds Q's limit; Q still decides the boundary.
+function proofPowerFits(n,k){
+  return BigInt(abs(n).toString().length-1)*k<BigInt(MAX_EXACT_DIGITS);
+}
+function exactIntervalValue(tree,x){
+  const rational=q=>[q,zero];
+  const unknown=()=>{throw Error("Unsupported exact interval expression");};
+  const asRational=([a,b])=>b.n===0n?a:unknown();
+  const scale=([a,b],q)=>[a.mul(q),b.mul(q)];
+  function trig(f,b){
+    const tangent=f==="tan", period=tangent?4n:12n;
+    const k=b.mul(new Q(tangent?4n:6n));
+    if(k.d!==1n)return unknown();
+    const index=Number(((k.n+(f==="cos"?3n:0n))%period+period)%period);
+    // Sine at k*pi/6 (twice the value); cosine is a quarter-turn shift.
+    // Tangent at k*pi/4; the odd half-turn of pi is undefined.
+    const n=(tangent?[0,1,null,-1]:[0,1,null,2,null,1,0,-1,null,-2,null,-1])[index];
+    if(n===null)return unknown();
+    return rational(new Q(BigInt(n),tangent?1n:2n));
+  }
+  function go(t){
+    switch(t[0]){
+      case "num":return rational(literal(t[1]));
+      case "id":if(t[1]==="x")return rational(x);
+        if(t[1]==="pi")return [zero,one];
+        return unknown();
+      case "neg":return go(t[1]).map(q=>q.neg());
+      case "op":{
+        const a=go(t[2]),b=go(t[3]);
+        switch(t[1]){
+          case "+":return a.map((q,i)=>q.add(b[i]));
+          case "-":return a.map((q,i)=>q.sub(b[i]));
+          case "*":if(!a[1].n)return scale(b,a[0]);
+            if(!b[1].n)return scale(a,b[0]);
+            return unknown();
+          case "/":return scale(a,one.div(asRational(b)));
+          case "^":{
+            const p=asRational(a),e=asRational(b);
+            const k=abs(e.n);
+            if(e.d!==1n||k>128n)return unknown();
+            if(!proofPowerFits(p.n,k)||!proofPowerFits(p.d,k))return unknown();
+            return rational(e.n>=0n?new Q(p.n**k,p.d**k):new Q(p.d**k,p.n**k));
+          }
+          default:return unknown();
+        }
+      }
+      case "post":{
+        const a=go(t[2]);
+        if(t[1]==="%")return scale(a,new Q(1n,100n));
+        const q=asRational(a);
+        if(t[1]!=="!"||q.d!==1n||q.n<0n||q.n>120n)return unknown();
+        let n=1n;for(let i=2n;i<=q.n;i++)n*=i;
+        return rational(new Q(n));
+      }
+      case "fn":{
+        const a=go(t[2]),f=t[1];
+        if(["sin","cos","tan"].includes(f)){
+          if(a[0].n!==0n)return unknown();
+          return trig(f,a[1]);
+        }
+        const q=asRational(a);
+        if(f==="abs")return rational(new Q(abs(q.n),q.d));
+        if(f==="sqrt"){
+          const n=root(q.n),d=root(q.d);
+          if(n!==null&&d!==null)return rational(new Q(n,d));
+        }
+        return unknown();
+      }
+      default:return unknown();
+    }
+  }
+  // Do not classify an approximate irrational root as an unequal rational tie.
+  // Pi is symbolic only for proving rational-valued subexpressions.
+  return asRational(go(tree));
+}
+// Classify evidence independently of the proof-attempt threshold.
+function intervalEvidence(u,v,magnitude,equal){
+  if(equal===true)return {sign:0,magnitude:0,confirmed:true};
+  if(u===v){
+    // A known unequal sample is finite, but its rounded residual is
+    // unreliable. Do not use it as root evidence or to extend a bracket.
+    return {sign:equal===false?null:0,magnitude,confirmed:false};
+  }
+  return {sign:u<v?-1:1,magnitude};
+}
 export function approximateEquation(src,a,b,grammar=HISTORY_GRAMMAR){
   if(!Number.isFinite(a)||!Number.isFinite(b)||a>=b||Math.max(Math.abs(a),Math.abs(b))>1e6||b-a<1e-8)
     return {kind:"badInterval"};
   const [left,right]=equationTrees(src,grammar);
-  // Confirm sampled equality using bounded rationals at the decimal
-  // coordinate we can display. A mixed/unsupported evaluation is not proof.
+  // Confirm equality at the displayed decimal coordinate, in radians.
+  // A numerical tie or an unsupported proof is not exact evidence.
   function exactEquality(x){
     try{
-      const env={x:literal(String(x)),angle:"rad"};
-      const u=evaluate(left,env),v=evaluate(right,env);
-      if(u instanceof Q&&v instanceof Q)return u.n*v.d===v.n*u.d;
+      const coordinate=literal(String(x));
+      const u=exactIntervalValue(left,coordinate),v=exactIntervalValue(right,coordinate);
+      return u.n*v.d===v.n*u.d;
     }catch{/* Exact arithmetic may be outside its bounds. */}
     return null;
   }
@@ -391,13 +485,11 @@ export function approximateEquation(src,a,b,grammar=HISTORY_GRAMMAR){
       // that could overflow. Use an overflow-safe measure of closeness.
       const magnitude=Number.isFinite(difference)?Math.abs(difference):
         Math.abs(u/2-v/2); // when overflowed, still enormous and finite
-      if(u===v){
-        const equal=exactEquality(x);
-        // A known unequal sample is finite, but its rounded residual is
-        // unreliable. Do not use it as root evidence or to extend a bracket.
-        return {x,sign:equal===false?null:0,magnitude,confirmed:equal===true};
-      }
-      return {x,sign:u<v?-1:1,magnitude};
+      // The near-zero check only chooses when to attempt a proof. It never
+      // accepts a root. For example, sin(pi) need not evaluate to floating 0.
+      const equal=u===v||magnitude<=4*Number.EPSILON*Math.max(1,Math.abs(u),Math.abs(v))?
+        exactEquality(x):null;
+      return {x,...intervalEvidence(u,v,magnitude,equal)};
     }catch{return null;}
   }
   const divisions=768,step=(b-a)/divisions;
@@ -407,7 +499,7 @@ export function approximateEquation(src,a,b,grammar=HISTORY_GRAMMAR){
   const roots=[];
   function add(x){if(roots.length<32&&!roots.some(y=>Math.abs(x-y)<step/20))roots.push(x);}
   // Identically-zero runs on subintervals are not isolated roots. Keep only
-  // a rationally confirmed zero with a signed finite neighbor and no adjacent zero.
+  // an exactly confirmed zero with a signed finite neighbor and no adjacent zero.
   for(let i=0;i<samples.length;i++){
     const s=samples[i],before=samples[i-1],after=samples[i+1];
     if(s?.confirmed&&before?.sign!==0&&after?.sign!==0&&(before?.sign||after?.sign))add(s.x);
