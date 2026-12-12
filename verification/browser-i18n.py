@@ -1,0 +1,76 @@
+"""Loopback browser regression. Run after starting the README's local server."""
+import os
+
+from playwright.sync_api import expect, sync_playwright
+
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"))
+    page = browser.new_page(viewport={"width": 320, "height": 780})
+    base = os.environ.get("PHI_URL", "http://127.0.0.1:8042/")
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(base)
+    lang = page.locator("#language")
+    root = page.locator("html")
+    expect(root).to_have_attribute("lang", "vi")
+    page.locator("#theme").click()
+    expr = page.locator("#expr")
+    expr.fill("1/3+1/6")
+    expr.press("Enter")
+    expect(page.locator("#result")).to_have_text("1/2")
+    expr.fill("1/0")
+    expr.press("Enter")
+    expect(page.locator("#message")).to_have_text("Không thể chia cho 0.")
+    before = page.evaluate("Object.fromEntries(Object.entries(localStorage))")
+    lang.select_option("en")
+    expect(root).to_have_attribute("lang", "en")
+    expect(root).to_have_attribute("data-theme", "carbon")
+    expect(page.get_by_role("combobox", name="Language")).to_have_value("en")
+    expect(page.get_by_role("button", name="Clear expression")).to_be_visible()
+    expect(page.locator("#message")).to_have_text("Cannot divide by zero.")
+    expect(expr).to_have_value("1/0")
+    expect(page.locator("#result")).to_have_text("1/2")
+    expect(page.locator("#history")).to_contain_text("1/2")
+    assert page.evaluate("Object.fromEntries(Object.entries(localStorage))") == {
+        **before, "phi:language": '"en"'
+    }
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+
+    page.get_by_role("button", name="Algebra", exact=True).click()
+    page.locator("#poly").fill("x^2+1")
+    page.get_by_role("button", name="Calculate", exact=True).click()
+    expect(page.locator("#poly-result")).to_have_text("No real solutions")
+    lang.select_option("vi")
+    expect(page.locator("#poly-result")).to_have_text("Không có nghiệm thực")
+    expect(page.locator("#history")).to_contain_text("Không có nghiệm thực")
+    page.get_by_role("button", name="Đồ thị", exact=True).click()
+    page.get_by_role("button", name="Tìm giao điểm").click()
+    lang.select_option("en")
+    expect(page.locator("#graph-result")).to_contain_text("Approximate intersections")
+    expect(page.locator("#graph-result")).to_contain_text("(2; 0)")
+    expect(page.locator("#graph-result")).to_contain_text("(3; 0)")
+    page.get_by_role("button", name="Add function").click()
+    expect(page.get_by_placeholder("Example: sin(x)").last).to_be_visible()
+    expect(page.get_by_role("button", name="Remove this function").last).to_be_visible()
+
+    page.reload()
+    expect(lang).to_have_value("en")
+    expect(page.locator("#history")).to_contain_text("No real solutions")
+    expect(root).to_have_attribute("data-theme", "carbon")
+    page.evaluate("localStorage.setItem('phi:language', '{bad json')")
+    page.reload()
+    expect(root).to_have_attribute("lang", "vi")
+
+    blocked = browser.new_page()
+    blocked.add_init_script(
+        "Storage.prototype.setItem = () => { throw new Error('Storage unavailable'); };"
+    )
+    blocked.goto(base)
+    blocked.locator("#language").select_option("en")
+    expect(blocked.get_by_role("button", name="Graph", exact=True)).to_be_visible()
+    blocked.reload()
+    expect(blocked.locator("html")).to_have_attribute("lang", "vi")
+    assert not errors, errors
+    browser.close()
+    print("Chromium: language switch, live content, preferences, history, 320px layout, and storage failure passed.")
