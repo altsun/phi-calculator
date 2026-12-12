@@ -20,32 +20,87 @@ export class Q {
 }
 const zero=new Q(0n),one=new Q(1n);
 const funcs=new Set(["sin","cos","tan","asin","acos","atan","sqrt","cbrt","abs","ln","log","exp","floor","ceil"]);
-export function parse(input){
+// The optional visual tree uses the same grammar as evaluation, with source spans
+// for pointer/caret placement and display-only placeholders for unfinished templates.
+export const HISTORY_GRAMMAR=2;
+export const LEGACY_GRAMMAR=1;
+export function parse(input, {visual=false,partial=false,grammar=HISTORY_GRAMMAR}={}){
+  const draft=visual&&partial;
+  if(draft){
+    try{return parse(input,{visual:true,grammar});}catch{/* recover only after full visual parse fails */}
+  }
   if (typeof input!=="string" || input.length>240) throw Error("Biểu thức tối đa 240 ký tự.");
-  const s=input.toLowerCase().replaceAll("−","-").replaceAll("×","*").replaceAll("÷","/")
-    .replaceAll("π","pi").replaceAll("√","sqrt").replaceAll("²","^2").replaceAll("³","^3");
+  const aliases={"−":"-","×":"*","·":"*","÷":"/","π":"pi","√":"sqrt"};
+  let normalized="",inSup=false;
+  const supers="⁰¹²³⁴⁵⁶⁷⁸⁹";
+  const locations=[];
+  for(let j=0;j<input.length;j++){
+    const n=supers.indexOf(input[j]);
+    const splitLegacy=grammar===LEGACY_GRAMMAR&&(n===2||n===3);
+    const piece=n<0?(aliases[input[j]]??input[j].toLowerCase()):(inSup&&!splitLegacy?"":"^")+n;
+    inSup=n>=0;
+    normalized+=piece;
+    for(let c=0;c<piece.length;c++)locations.push(j);
+  }
   const tokens=[];let i=0;
-  while(i<s.length){
-    if(/\s/u.test(s[i])){i++;continue;}
-    const m=/^(?:(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?|[a-z]+|[+*/^%!()\-])/u.exec(s.slice(i));
+  while(i<normalized.length){
+    if(/\s/u.test(normalized[i])){i++;continue;}
+    const m=/^(?:(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?|[a-z]+|[+*/^%!(),|\-□])/u.exec(normalized.slice(i));
     if(!m)throw Error("Ký tự không hợp lệ.");
-    tokens.push(m[0]);i+=m[0].length;
+    const end=i+m[0].length;
+    tokens.push({v:m[0],start:locations[i],end:locations[end-1]+1});i=end;
   }
   let k=0;
-  const peek=()=>tokens[k],eat=()=>tokens[k++],take=x=>peek()===x?(k++,true):false;
+  const peek=()=>tokens[k]?.v,eat=()=>tokens[k++]?.v,take=x=>peek()===x?(k++,true):false;
+  const node=(value,start)=>{
+    if(visual){
+      value.from=tokens[start]?.start??input.length;
+      value.to=Math.max(tokens[k-1]?.end??value.from,...value.filter(Array.isArray).map(c=>c.to));
+    }
+    return value;
+  };
+  const placeholder=()=>{
+    const at=tokens[k]?.start??input.length;
+    return Object.assign(["hole"],{from:at,to:at,virtual:true});
+  };
+  function close(delimiter){
+    if(take(delimiter))return true;
+    if(draft&&k===tokens.length)return false;
+    throw Error(delimiter===")"?"Thiếu dấu ngoặc đóng.":"Thiếu dấu trị tuyệt đối đóng.");
+  }
+  function delimited(value,start,closed){
+    const n=node(value,start);
+    if(!closed)n.openEnd=true;
+    return n;
+  }
   function atom(){
-    const t=eat();
-    if(t==="("){const v=expr();if(!take(")"))throw Error("Thiếu dấu ngoặc đóng.");return v;}
-    if(t&&/^[\d.]/u.test(t))return ["num",t];
-    if(["x","pi","e","ans"].includes(t))return ["id",t];
-    if(funcs.has(t)&&take("(")){const v=expr();if(!take(")"))throw Error("Thiếu dấu ngoặc đóng.");return ["fn",t,v];}
+    if(draft&&(k===tokens.length||peek()===")"||peek()===","))return placeholder();
+    const start=k,t=eat();
+    if(t==="("||t==="|"){
+      const v=t==="|"&&draft&&peek()==="|"?placeholder():expr();
+      const closed=close(t==="(" ? ")" : "|");
+      return t==="|" ? delimited(["fn","abs",v],start,closed):visual?delimited(["group",v],start,closed):v;
+    }
+    if(visual&&t==="□")return node(["hole"],start);
+    if(t&&/^[\d.]/u.test(t))return node(["num",t],start);
+    if(["x","pi","e","ans"].includes(t))return node(["id",t],start);
+    if(funcs.has(t)){
+      if(take("(")){
+        const v=expr();
+        if(t==="log"&&take(",")){const arg=expr();return delimited(["logbase",v,arg],start,close(")"));}
+        return delimited(["fn",t,v],start,close(")"));
+      }
+      if(draft&&k===tokens.length)return delimited(["fn",t,placeholder()],start,false);
+    }
     throw Error("Cần một số, biến x hoặc hàm hợp lệ.");
   }
-  function exp(){let v=atom();while(["!","%"].includes(peek()))v=["post",eat(),v];return take("^")?["op","^",v,unary()]:v;}
-  function unary(){if(take("+"))return unary();if(take("-"))return ["neg",unary()];return exp();}
-  function prod(){let v=unary();while(true){if(["*","/"].includes(peek()))v=["op",eat(),v,unary()];
-    else if(peek()==="(" || /^[a-z]/u.test(peek()??""))v=["op","*",v,unary()];else return v;}}
-  function expr(){let v=prod();while(["+","-"].includes(peek()))v=["op",eat(),v,prod()];return v;}
+  function exp(){const start=k;let v=atom();while(["!","%"].includes(peek()))v=node(["post",eat(),v],start);
+    return take("^")?node(["op","^",v,unary()],start):v;}
+  function unary(){const start=k;if(take("+")){const v=unary();return visual?node(["positive",v],start):v;}
+    if(take("-"))return node(["neg",unary()],start);return exp();}
+  function prod(){const start=k;let v=unary();while(true){if(["*","/"].includes(peek()))v=node(["op",eat(),v,unary()],start);
+    else if(peek()==="(" || /^[a-z]/u.test(peek()??""))v=node(["op","*",v,unary()],start);else return v;}}
+  function expr(){const start=k;let v=prod();while(["+","-"].includes(peek()))v=node(["op",eat(),v,prod()],start);return v;}
   const tree=expr();if(k!==tokens.length)throw Error("Biểu thức chưa hoàn chỉnh.");return tree;
 }
 function literal(s){
@@ -62,8 +117,18 @@ function root(n){
   while(true){const y=(x+n/x)>>1n;if(y>=x)return x*x===n?x:null;x=y;}
 }
 const finite = n => {if(!Number.isFinite(n))throw Error("Không xác định trong tập số thực.");return n;};
+const logDomainError="Cơ số log phải dương, khác 1; đối số phải dương.";
+function positiveLog(n){
+  if(n instanceof Q){
+    if(n.n<=0n)throw Error(logDomainError);
+    const delta=n.n-n.d;
+    if(2n*abs(delta)<=n.d)return Math.log1p(Number(delta)/Number(n.d));
+  }else if(!(n>0))throw Error(logDomainError);
+  return Math.log(+n);
+}
 const ops={"+":(a,b)=>a+b,"-":(a,b)=>a-b,"*":(a,b)=>a*b,"/":(a,b)=>a/b,"^":(a,b)=>a**b};
 export function evaluate(t,{x,ans,angle="deg",approx=false}={}){
+  if(typeof t.from==="number")throw Error("Biểu thức chưa hoàn chỉnh.");
   const go=t=>{
     switch(t[0]){
       case "num": return approx?finite(Number(t[1])):literal(t[1]);
@@ -75,8 +140,10 @@ export function evaluate(t,{x,ans,angle="deg",approx=false}={}){
       case "post": {
         const a=go(t[2]);
         if(t[1]==="%")return a instanceof Q?a.div(new Q(100n)):a/100;
-        if(!Number.isInteger(+a)||+a<0||+a>120)throw Error("Giai thừa nhận số nguyên từ 0 đến 120.");
-        let p=1n;for(let i=2n;i<=BigInt(+a);i++)p*=i;
+        const valid=a instanceof Q?a.d===1n&&a.n>=0n&&a.n<=120n:Number.isInteger(a)&&a>=0&&a<=120;
+        if(!valid)throw Error("Giai thừa nhận số nguyên từ 0 đến 120.");
+        const n=a instanceof Q?a.n:BigInt(a);
+        let p=1n;for(let i=2n;i<=n;i++)p*=i;
         return approx?finite(Number(p)):new Q(p);
       }
       case "op": {
@@ -87,6 +154,23 @@ export function evaluate(t,{x,ans,angle="deg",approx=false}={}){
             return b.n>=0n?new Q(a.n**b.n,a.d**b.n):new Q(a.d**(-b.n),a.n**(-b.n));}
         }
         return finite(ops[op](+a,+b));
+      }
+      case "logbase":{
+        const logOf=node=>{
+          const value=go(node);
+          // Near 1, conversion can erase most or all of the difference.
+          // Retry numerical operands as bounded rationals where available.
+          if((approx||typeof x==="number")&&typeof value==="number"&&Math.abs(value-1)<=1e-8){
+            let exact;
+            try{exact=evaluate(node,{x:typeof x==="number"?literal(String(x)):x,ans,angle});}
+            catch{/* An exact evaluation may be unavailable. */}
+            if(exact instanceof Q)return positiveLog(exact);
+          }
+          return positiveLog(value);
+        };
+        const denominator=logOf(t[1]);
+        if(denominator===0)throw Error(logDomainError);
+        return finite(logOf(t[2])/denominator);
       }
       case "fn":{
         const a=go(t[2]), f=t[1], g=angle==="deg"?Math.PI/180:1;
@@ -112,6 +196,7 @@ function pMul(a,b){
   a.forEach((v,i)=>b.forEach((w,j)=>p[i+j]=p[i+j].add(v.mul(w))));return trim(p);
 }
 export function polynomial(t){
+  if(typeof t.from==="number")throw Error("Biểu thức chưa hoàn chỉnh.");
   if(t[0]==="num")return [literal(t[1])];
   if(t[0]==="id"&&t[1]==="x")return [zero,one];
   if(t[0]==="neg")return pNeg(polynomial(t[1]));
@@ -135,10 +220,10 @@ export function polyText(p){
     out+=(c.n<0n?(out?" − ":"−"):(out?" + ":""))+(i&&a.n===a.d?"":`${a}${i&&a.d!==1n?"·":""}`)+power(i);
   }return out||"0";
 }
-function parts(src){
+function parts(src,grammar){
   const pair=src.split("=");if(pair.length>2)throw Error("Chỉ dùng một dấu =.");
-  const a=polynomial(parse(pair[0]));
-  return pair.length===2?pAdd(a,pNeg(polynomial(parse(pair[1])))):a;
+  const a=polynomial(parse(pair[0],{grammar}));
+  return pair.length===2?pAdd(a,pNeg(polynomial(parse(pair[1],{grammar})))):a;
 }
 function divlinear(p,r){
   const q=Array(p.length-1);q[q.length-1]=p.at(-1);
@@ -172,8 +257,8 @@ function factor(p){
   if(!roots.length) return polyText(p)+" (chưa tìm thấy nhân tử hữu tỉ)";
   return (String(lead)==="1"?"":`(${lead}) · `)+roots.map(r=>`(${polyText([r.neg(),one])})`).join(" · ")+(q.length>1?` · (${polyText(q)})`:"");
 }
-export function algebra(src,mode){
-  const p=parts(src);
+export function algebra(src,mode,grammar=HISTORY_GRAMMAR){
+  const p=parts(src,grammar);
   if(mode==="expand")return polyText(p)+(src.includes("=")?" = 0":"");
   if(mode==="factor")return factor(p)+(src.includes("=")?" = 0":"");
   if(mode!=="solve"||p.length>3)throw Error("Hỗ trợ giải phương trình bậc 1 và bậc 2.");
@@ -214,4 +299,140 @@ export function findZeros(fn,a,b,c=768){
     }add((l+r)/2,1e-10);
   }
   add(b,1e-12);return {roots:points.sort((x,y)=>x-y),coincident:false};
+}
+
+// Keep legacy text within the same 240-character budget. Select its
+// historical interpretation rather than expanding the user's expression.
+export function replayGrammar(entry){
+  return entry.grammar!==HISTORY_GRAMMAR&&hasLegacySuperscripts(entry.expression)?
+    LEGACY_GRAMMAR:HISTORY_GRAMMAR;
+}
+const hasLegacySuperscripts=source=>/[²³]{2}/u.test(source);
+export const trackHistoryGrammar=(grammar,source)=>
+  grammar===LEGACY_GRAMMAR&&hasLegacySuperscripts(source)?LEGACY_GRAMMAR:HISTORY_GRAMMAR;
+export const formatIntervalRoot = number => String(number);
+
+const methodLimit=new Set(["Kết quả chính xác quá lớn.","Hỗ trợ đa thức đến bậc 12.","Số mũ vượt giới hạn."]);
+const polynomialUnsupported="Chỉ hỗ trợ đa thức một biến x với hệ số hữu tỉ.";
+const unsupported = () => ({kind:"unsupported"});
+function equationTrees(src,grammar) {
+  const sides=src.split("=");
+  if(sides.length>2)throw Error("Chỉ dùng một dấu =.");
+  return [parse(sides[0],{grammar}),sides.length===2?parse(sides[1],{grammar}):["num","0"]];
+}
+function rationalConstant(tree){
+  try{const p=polynomial(tree);if(p.length===1)return p[0];}
+  catch(e){if(e.message!==polynomialUnsupported&&!methodLimit.has(e.message))throw e;}
+  return null;
+}
+// This solver only inverts one supported outer function over a nonconstant
+// rational affine expression. All inversions and substitutions use rationals.
+function invertSide(node,rhs) {
+  if(!rhs)return null;
+  let type=node[0]==="fn"?node[1]:node[0]==="logbase"?"log":null,base,arg;
+  if(!["sqrt","abs","log","ln"].includes(type))return null;
+  if(type==="log"||type==="ln"){
+    if(type==="ln")return null; // allow numeric fallback, no exact e representation
+    base=node[0]==="logbase"?rationalConstant(node[1]):new Q(10n);
+    arg=node[2];
+    if(!base)return null;
+    if(base.n<=0n||base.n===base.d)throw Error("Cơ số log phải dương, khác 1; đối số phải dương.");
+  }else arg=node[2];
+  let p;
+  try{p=polynomial(arg);}
+  catch(e){if(e.message===polynomialUnsupported||methodLimit.has(e.message))return null;throw e;}
+  if(p.length!==2||!p[1].n)return null;
+  if((type==="sqrt"||type==="abs")&&rhs.n<0n)return {kind:"exact",value:"Vô nghiệm"};
+  let targets;
+  if(type==="sqrt")targets=[rhs.mul(rhs)];
+  if(type==="abs")targets=rhs.n?[rhs.neg(),rhs]:[zero];
+  if(type==="log"){
+    if(rhs.d!==1n||abs(rhs.n)>128n)return null;
+    if(BigInt(base.n.toString().length+base.d.toString().length)*abs(rhs.n)>256n)return null;
+    const exponent=abs(rhs.n);
+    targets=[rhs.n<0n?new Q(base.d**exponent,base.n**exponent):new Q(base.n**exponent,base.d**exponent)];
+  }
+  const roots=targets.map(y=>y.sub(p[0]).div(p[1]));
+  if(!roots.every((candidate,i)=>p[1].mul(candidate).add(p[0]).sub(targets[i]).n===0n))
+    return unsupported();
+  roots.sort((a,b)=>Number(a.n*b.d-b.n*a.d));
+  return {kind:"exact",value:roots.map((v,i)=>`${roots.length===1?"x":i===0?"x₁":"x₂"} = ${v}`).join("   ·   "),roots};
+}
+export function solveEquation(src,grammar=HISTORY_GRAMMAR) {
+  const [left,right]=equationTrees(src,grammar);
+  try{return {kind:"exact",value:algebra(src,"solve",grammar)};}
+  catch(e){
+    if(methodLimit.has(e.message))return unsupported();
+    if(![polynomialUnsupported,"Hỗ trợ giải phương trình bậc 1 và bậc 2."].includes(e.message))throw e;
+  }
+  try{return invertSide(left,rationalConstant(right))??invertSide(right,rationalConstant(left))??unsupported();}
+  catch(e){if(methodLimit.has(e.message))return unsupported();throw e;}
+}
+export function approximateEquation(src,a,b,grammar=HISTORY_GRAMMAR){
+  if(!Number.isFinite(a)||!Number.isFinite(b)||a>=b||Math.max(Math.abs(a),Math.abs(b))>1e6||b-a<1e-8)
+    return {kind:"badInterval"};
+  const [left,right]=equationTrees(src,grammar);
+  // Confirm sampled equality using bounded rationals at the decimal
+  // coordinate we can display. A mixed/unsupported evaluation is not proof.
+  function exactEquality(x){
+    try{
+      const env={x:literal(String(x)),angle:"rad"};
+      const u=evaluate(left,env),v=evaluate(right,env);
+      if(u instanceof Q&&v instanceof Q)return u.n*v.d===v.n*u.d;
+    }catch{/* Exact arithmetic may be outside its bounds. */}
+    return null;
+  }
+  function probe(x){
+    try{
+      const env={x,angle:"rad",approx:true},u=+evaluate(left,env),v=+evaluate(right,env);
+      if(!Number.isFinite(u)||!Number.isFinite(v))return null;
+      const difference=u-v;
+      // Algebraic sign comes from comparing finite sides, not a subtraction
+      // that could overflow. Use an overflow-safe measure of closeness.
+      const magnitude=Number.isFinite(difference)?Math.abs(difference):
+        Math.abs(u/2-v/2); // when overflowed, still enormous and finite
+      if(u===v){
+        const equal=exactEquality(x);
+        // A known unequal sample is finite, but its rounded residual is
+        // unreliable. Do not use it as root evidence or to extend a bracket.
+        return {x,sign:equal===false?null:0,magnitude,confirmed:equal===true};
+      }
+      return {x,sign:u<v?-1:1,magnitude};
+    }catch{return null;}
+  }
+  const divisions=768,step=(b-a)/divisions;
+  const samples=Array.from({length:divisions+1},(_,i)=>probe(i===divisions?b:a+i*step));
+  if(!samples.some(Boolean))return {kind:"noDomain"};
+  if(samples.every(s=>s===null||s.sign===0))return {kind:"indeterminate"};
+  const roots=[];
+  function add(x){if(roots.length<32&&!roots.some(y=>Math.abs(x-y)<step/20))roots.push(x);}
+  // Identically-zero runs on subintervals are not isolated roots. Keep only
+  // a rationally confirmed zero with a signed finite neighbor and no adjacent zero.
+  for(let i=0;i<samples.length;i++){
+    const s=samples[i],before=samples[i-1],after=samples[i+1];
+    if(s?.confirmed&&before?.sign!==0&&after?.sign!==0&&(before?.sign||after?.sign))add(s.x);
+  }
+  for(let i=0;i<divisions&&roots.length<32;i++){
+    let lo=samples[i],hi=samples[i+1],best=null;
+    // A single unconfirmed numerical zero can support an existing crossing,
+    // but only when its two immediate, defined neighbors have opposite signs.
+    if(hi?.sign===0&&!hi.confirmed){
+      best=hi;
+      hi=samples[i+2];
+    }
+    if(!lo?.sign||!hi?.sign||lo.sign===hi.sign)continue;
+    const baseline=Math.min(lo.magnitude,hi.magnitude);
+    if(best){add(best.x);continue;}
+    for(let j=0;j<54;j++){
+      const x=lo.x+(hi.x-lo.x)/2;
+      if(x===lo.x||x===hi.x)break;
+      const s=probe(x);
+      if(!s||s.sign===null){best=null;break;}
+      if(!best||s.magnitude<best.magnitude)best=s;
+      if(!s.sign)break;
+      if(s.sign===lo.sign)lo=s;else hi=s;
+    }
+    if(best&&(best.sign===0||best.magnitude<=baseline*1e-6))add(best.x);
+  }
+  return {kind:"approximate",roots:roots.sort((x,y)=>x-y)};
 }

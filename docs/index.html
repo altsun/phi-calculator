@@ -19,9 +19,10 @@
 </nav>
 <div class="workspace">
 <section id="calc" class="panel calc" aria-label="Máy tính khoa học" data-i18n-aria-label="scientificLabel">
- <div class="screen"><div class="eyebrow"><label for="expr" data-i18n="expression">BIỂU THỨC</label><button class="chip" type="button" id="angle" aria-label="Đơn vị góc: độ">DEG</button></div>
+ <div class="screen"><div class="eyebrow"><label for="expr" data-i18n="expression">BIỂU THỨC</label><span id="angle-status" class="angle-status" aria-hidden="true">DEG</span></div>
  <input id="expr" inputmode="none" autocomplete="off" spellcheck="false" maxlength="240" placeholder="0">
  <output id="result" aria-live="polite">0</output><p id="message" class="notice"></p></div>
+ <div id="calc-edit-controls" class="calc-edit-controls"><button class="chip" type="button" id="angle" aria-label="Đơn vị góc: độ">DEG</button></div>
  <div id="sci" class="keys science" aria-label="Phím khoa học" data-i18n-aria-label="scienceKeys"></div><div id="keys" class="keys primary" aria-label="Bàn phím số" data-i18n-aria-label="numberKeys"></div>
  <p class="hint" data-i18n="calcHint">Nhập bằng phím bấm hoặc bàn phím · Enter để tính</p>
 </section>
@@ -30,8 +31,21 @@
  <p data-i18n="algebraIntro">Đa thức một biến x với hệ số hữu tỉ. Giải phương trình bậc 1–2 trong tập số thực.</p>
  <form id="algebra-form"><label for="poly" data-i18n="algebraInput">Nhập biểu thức hoặc phương trình</label><input id="poly" maxlength="240" autocomplete="off" spellcheck="false" placeholder="x² − 5x + 6 = 0">
  <div class="controls"><select id="operation" aria-label="Chọn phép biến đổi" data-i18n-aria-label="operations"><option value="solve" data-i18n="solve">Giải phương trình</option><option value="expand" data-i18n="expand">Khai triển và rút gọn</option><option value="factor" data-i18n="factor">Phân tích nhân tử hữu tỉ</option></select><button class="action" type="submit" data-i18n="calculate">Tính</button></div></form>
+ <form id="solve-range" hidden novalidate>
+  <fieldset><legend data-i18n="interval">Khoảng tìm nghiệm</legend>
+   <div class="range-fields">
+    <label><span data-i18n="intervalFrom">Từ (a)</span><input type="number" id="interval-from" step="any" value="-10"></label>
+    <label><span data-i18n="intervalTo">Đến (b)</span><input type="number" id="interval-to" step="any" value="10"></label>
+   </div>
+   <div class="controls"><button type="submit" class="action" data-i18n="findApprox">Tìm gần đúng</button>
+    <button type="button" id="close-range" class="outline" data-i18n="cancelRange">Hủy</button></div>
+  </fieldset>
+ </form>
  <output class="answer" id="poly-result" aria-live="polite" data-i18n="algebraInitial">Kết quả ở đây</output>
- <div class="examples"><button type="button" data-example="x^2-5x+6=0" data-operation="solve" data-i18n="solveExample">Giải x² − 5x + 6 = 0</button><button type="button" data-example="(x+2)(x-3)" data-operation="expand" data-i18n="expandExample">Khai triển (x + 2)(x − 3)</button><button type="button" data-example="x^3-4x" data-operation="factor" data-i18n="factorExample">Phân tích x³ − 4x</button></div>
+ <div class="examples"><button type="button" data-example="x^2-5x+6=0" data-operation="solve" data-i18n="solveExample">Giải x² − 5x + 6 = 0</button><button type="button" data-example="(x+2)(x-3)" data-operation="expand" data-i18n="expandExample">Khai triển (x + 2)(x − 3)</button><button type="button" data-example="x^3-4x" data-operation="factor" data-i18n="factorExample">Phân tích x³ − 4x</button>
+ <button type="button" data-example="sqrt(2x+1)=3" data-operation="solve" data-i18n="exampleRadical">Giải √(2x+1) = 3</button>
+ <button type="button" data-example="log(2,x-1)=3" data-operation="solve" data-i18n="exampleLog">Giải log₂(x−1) = 3</button>
+ <button type="button" data-example="ln(x)=1" data-operation="solve" data-i18n="exampleInterval">Thử gần đúng ln(x) = 1</button></div>
 </section>
 <section id="graph" class="panel tool" hidden aria-labelledby="graph-title">
  <div class="section-label" data-i18n="graphLabel">ĐỒ THỊ 2D</div><h1 id="graph-title" data-i18n="graphTitle">Vẽ hàm số</h1>
