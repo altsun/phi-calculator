@@ -122,18 +122,40 @@ export function placeEditorControls(field, toolbar, outside) {
   if(outside)outside.prepend(toolbar);
   else field.after(toolbar);
 }
+// The rendered expression owns hit-testing, but the original HTML input
+// owns selection and the native keyboard/clipboard during touch editing.
+export function editorInputMode(mode,event) {
+  if(event==="toggle")return mode==="text"?"math":"text";
+  if(event==="tap"&&mode==="math")return "touch";
+  if(event==="blur"&&mode==="touch")return "math";
+  return mode;
+}
+// Cancel only the focus-changing compatibility event, not touch pointerdown
+// (which still permits scrolling) or click (which places the native caret).
+export function protectTouchClick(event,pending){
+  if(pending&&event.button===0)event.preventDefault();
+}
 export function mountEditor(input,t,outside=null,grammarFor=()=>undefined) {
   const host=tag("div","math-field"),toolbar=tag("div","math-tools");
   input.before(host);host.append(input);
   const display=tag("div","math-display",host);
   display.setAttribute("aria-hidden","true");
   placeEditorControls(host,toolbar,outside);
-  let raw=false;
+  let mode="math",touchPending=false;
+  const setMode=event=>{
+    const next=editorInputMode(mode,event);
+    if(next===mode)return;
+    mode=next;
+    host.classList.toggle("math-raw",mode!=="math");
+    if(mode!=="math")input.setAttribute("inputmode","text");
+    else if(originalInputMode===null)input.removeAttribute("inputmode");
+    else input.setAttribute("inputmode",originalInputMode);
+  };
   const originalInputMode=input.getAttribute("inputmode");
   // Only the input owns the expression and selection. The painted field is
   // a rendering of that source; pointer actions map back to source offsets.
   function render(){
-    if(raw)return;
+    if(mode!=="math")return;
     display.replaceChildren();
     const focused=document.activeElement===input,a=input.selectionStart??0,b=input.selectionEnd??a;
     let caret=null;
@@ -219,9 +241,7 @@ export function mountEditor(input,t,outside=null,grammarFor=()=>undefined) {
   }
   editors.set(input,render);
   const change=()=>{render();input.dispatchEvent(new Event("input",{bubbles:true}));};
-  display.addEventListener("pointerdown",e=>{
-    if(e.button!==0)return;
-    e.preventDefault();
+  function placeCaret(e,touch){
     const spans=[...display.querySelectorAll("[data-from]")];
     const distance=el=>{const r=el.getBoundingClientRect();
       return Math.max(r.left-e.clientX,0,e.clientX-r.right)+2*Math.max(r.top-e.clientY,0,e.clientY-r.bottom);};
@@ -229,10 +249,29 @@ export function mountEditor(input,t,outside=null,grammarFor=()=>undefined) {
     const r=el?.getBoundingClientRect();
     const selected=glyphSelection(el?{from:Number(el.dataset.from),to:Number(el.dataset.to),
       left:r.left,right:r.right,hole:el.classList.contains("math-hole")}:null,e.clientX,input.value.length);
+    // Compute from the visible glyphs before revealing the input, then focus
+    // synchronously inside the tap's click so mobile browsers can edit it.
+    if(touch)setMode("tap");
     input.focus({preventScroll:true});
     input.setSelectionRange(...selected);render();
+  }
+  display.addEventListener("pointerdown",e=>{
+    if(e.isPrimary===false)return;
+    touchPending=e.pointerType==="touch";
+    if(touchPending||e.button!==0)return;
+    e.preventDefault();
+    placeCaret(e,false);
   });
-  for(const event of ["focus","blur","input","keyup","select"])input.addEventListener(event,render);
+  display.addEventListener("pointercancel",()=>{touchPending=false;});
+  display.addEventListener("contextmenu",()=>{touchPending=false;});
+  display.addEventListener("mousedown",e=>protectTouchClick(e,touchPending));
+  display.addEventListener("click",e=>{
+    const onTouch=touchPending;
+    touchPending=false;
+    if(onTouch&&e.detail>0)placeCaret(e,true);
+  });
+  input.addEventListener("blur",()=>{setMode("blur");render();});
+  for(const event of ["focus","input","keyup","select"])input.addEventListener(event,render);
   function action(pattern) {
     const a=input.selectionStart??input.value.length,b=input.selectionEnd??a;
     const v=templateKey(input.value,a,b,pattern,grammarFor());
@@ -252,11 +291,8 @@ export function mountEditor(input,t,outside=null,grammarFor=()=>undefined) {
   input.addEventListener("keydown",e=>{if(e.key==="Tab"&&!e.shiftKey&&input.value.indexOf(hole,input.selectionEnd??0)>=0){e.preventDefault();advance();}});
   const toggle=tag("button","outline math-raw-toggle",toolbar);toggle.type="button";toggle.dataset.i18n="rawInput";toggle.textContent=t("rawInput");
   toggle.onclick=()=>{
-    raw=!raw;host.classList.toggle("math-raw",raw);
-    if(raw)input.setAttribute("inputmode","text");
-    else if(originalInputMode===null)input.removeAttribute("inputmode");
-    else input.setAttribute("inputmode",originalInputMode);
-    toggle.dataset.i18n=raw?"visualInput":"rawInput";toggle.textContent=t(toggle.dataset.i18n);
+    setMode("toggle");
+    toggle.dataset.i18n=mode==="text"?"visualInput":"rawInput";toggle.textContent=t(toggle.dataset.i18n);
     input.focus({preventScroll:true});render();
   };
   render();
