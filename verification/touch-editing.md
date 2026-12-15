@@ -35,3 +35,26 @@ was missing and its normal installer was blocked. Native iOS Safari keyboard
 and clipboard menu are not validated by emulation; manual check: tap between
 digits, use the OS Paste command, select and copy the inserted text, then tap
 outside and confirm the formatted expression retains the edit.
+
+## First tap after keypad entry
+
+L2 (localized editor event handling). The first primary tap must not cause a
+focus-loss repaint before it can place the caret; non-touch and cancelled
+gestures must not have their compatibility defaults suppressed by the guard.
+The bounded focus model in `check-touch-editing.mjs` enumerates 24 combinations
+of initial focus, gesture outcome and button. It assumes a compatibility
+mousedown can blur a focused input and that the DOM repaint invalidates the
+pending glyph target. Its independent oracle checks target survival for primary
+tap and default behavior for other gestures. The model reaches the initially
+focused tap and rejects two negative controls: the original unguarded default
+loses the target, while blanket prevention changes non-tap defaults.
+
+PASS: 24 focus cases and both controls, 9,330 mode transitions and four mode
+controls, all 15 Node verification scripts, Python harness syntax, and diff
+whitespace validation. The browser harness now enters `12+34` with the actual
+keypad, checks focus before the tap, and verifies caret offset 1 and paste result
+`192+34` after exactly one tap. NOT RUN: Chromium launcher could not find its
+browser binary; native iOS Safari was unavailable. The bounded model does not
+prove browser event order, synthetic mouse-event generation, or OS clipboard
+behavior. For device acceptance, enter the expression with the keypad, tap just
+left of `2` without blurring the input first, and paste `9`.

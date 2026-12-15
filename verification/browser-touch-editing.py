@@ -22,6 +22,28 @@ with sync_playwright() as p:
         )
         page = ctx.new_page()
         page.goto(base)
+        if touch:
+            # Actual keypad entry leaves the native input focused in Math mode.
+            field = page.locator("#expr")
+            host = field.locator("..")
+            for key in ("1", "2", "+", "3", "4"):
+                page.locator("#keys").get_by_role("button", name=key, exact=True).tap()
+            expect(field).to_have_value("12+34")
+            expect(field).to_be_focused()
+            expect(host).to_have_class("math-field")
+            glyph = host.locator('[data-from="1"][data-to="2"]')
+            glyph.scroll_into_view_if_needed()
+            box = glyph.bounding_box()
+            page.touchscreen.tap(box["x"] + box["width"] * .25, box["y"] + box["height"] * .5)
+            expect(host).to_have_class("math-field math-raw")
+            expect(field).to_be_focused()
+            check_offset(field, 1)
+            page.evaluate("navigator.clipboard.writeText('9')")
+            page.keyboard.press("Control+v")
+            expect(field).to_have_value("192+34")
+            field.blur()
+            expect(host).to_have_class("math-field")
+            page.reload()
         for tab, field_selector in (
             (None, "#expr"), ("Đại số", "#poly"), ("Đồ thị", "#series input")
         ):

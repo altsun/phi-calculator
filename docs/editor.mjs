@@ -130,6 +130,11 @@ export function editorInputMode(mode,event) {
   if(event==="blur"&&mode==="touch")return "math";
   return mode;
 }
+// Cancel only the focus-changing compatibility event, not touch pointerdown
+// (which still permits scrolling) or click (which places the native caret).
+export function protectTouchClick(event,pending){
+  if(pending&&event.button===0)event.preventDefault();
+}
 export function mountEditor(input,t,outside=null,grammarFor=()=>undefined) {
   const host=tag("div","math-field"),toolbar=tag("div","math-tools");
   input.before(host);host.append(input);
@@ -259,6 +264,7 @@ export function mountEditor(input,t,outside=null,grammarFor=()=>undefined) {
   });
   display.addEventListener("pointercancel",()=>{touchPending=false;});
   display.addEventListener("contextmenu",()=>{touchPending=false;});
+  display.addEventListener("mousedown",e=>protectTouchClick(e,touchPending));
   display.addEventListener("click",e=>{
     const onTouch=touchPending;
     touchPending=false;
