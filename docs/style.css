@@ -16,7 +16,7 @@ footer{display:flex;justify-content:space-between;gap:.5rem;padding:1rem .1rem;c
 .math-field{position:relative;display:grid;align-items:center;min-width:0;background:var(--screen);border:1px solid var(--line);border-radius:.6rem;margin:.3rem 0;min-height:3.1rem}
 .math-field:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 .math-field input{position:absolute;inset:0;min-width:0;height:100%;margin:0;border:0;background:transparent;opacity:0;pointer-events:none}
-.math-display{padding:.48rem .65rem;min-height:2.95rem;line-height:1.35;align-content:center;white-space:pre;overflow:auto;scrollbar-width:thin;font:1.28rem/1.35 Cambria,"Times New Roman",serif;cursor:text}
+.math-display{padding:.48rem .65rem;min-height:2.95rem;line-height:1.35;align-content:center;white-space:pre;overflow:auto;scrollbar-width:thin;font:1.28rem/1.35 Cambria,"Times New Roman",serif;cursor:text;touch-action:manipulation}
 .calc .math-display{text-align:right;font-size:1.6rem}
 .calc .math-field{border-color:transparent}
 .math-raw input{opacity:1;pointer-events:auto}
