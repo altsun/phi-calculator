@@ -75,10 +75,12 @@ private theorem signed_restore (z : Int) :
   by_cases h : z < 0
   · have ha : Int.ofNat z.natAbs = -z :=
       Int.ofNat_natAbs_of_nonpos (by omega)
-    simp [signed, h, ha]
+    have hneg : -Int.ofNat z.natAbs = z := by
+      rw [ha, Int.neg_neg]
+    simpa [signed, h] using hneg
   · have ha : Int.ofNat z.natAbs = z :=
       Int.natAbs_of_nonneg (by omega)
-    simp [signed, h, ha]
+    simpa [signed, h] using ha
 
 private theorem signed_mul_signed (a b : Bool) (x y : Nat) :
     signed (a != b) x * signed b y = signed a x * Int.ofNat y := by
@@ -130,14 +132,21 @@ theorem normalize_properties (n d rn : Int) (rd : Nat)
 theorem normalize_fixed_of_coprime (n : Int) (d : Nat)
     (hd : 0 < d) (hc : Nat.gcd n.natAbs d = 1) :
     normalize n (Int.ofNat d) = some (n, d) := by
-  have hnd : Int.ofNat d ≠ 0 := by omega
+  have hnd : Int.ofNat d ≠ 0 := by
+    intro hz
+    have habs := congrArg Int.natAbs hz
+    change d = 0 at habs
+    omega
   have hb : decide (Int.ofNat d < 0) = false := by
     simp [Int.not_ofNat_neg]
   have hbit : (decide (n < 0) != decide (Int.ofNat d < 0)) =
       decide (n < 0) := by
     rw [hb]
     cases (decide (n < 0)) <;> rfl
-  rw [normalize, if_neg hnd, Int.natAbs_ofNat, hbit]
+  rw [normalize, if_neg hnd]
+  change some (signed (decide (n < 0) != decide (Int.ofNat d < 0))
+    (reduce n.natAbs d).1, (reduce n.natAbs d).2) = some (n, d)
+  rw [hbit]
   simp only [reduce, hc, Nat.div_one, signed_restore]
 
 theorem normalize_idempotent (n d rn : Int) (rd : Nat)
