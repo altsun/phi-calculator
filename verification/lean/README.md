@@ -1,7 +1,8 @@
 # Phi fraction normalization: signed integer verification
 
-This verification-only extension changes neither the calculator implementation
-nor the existing read-only PR workflow. Classified **L3** for assurance of
+This verification-only extension leaves the calculator implementation unchanged.
+The existing read-only PR workflow is changed only to expose Lean diagnostics
+on failure. Classified **L3** for assurance of
 exact arithmetic invariants (the change itself has no application runtime
 impact). Shared policy: agent-ops
 `e436cb388a2a917697d996f4b5fa0146f1fe5a41`,
@@ -32,9 +33,10 @@ zero denominators and an already canonical negative fraction. Concrete
 inequality examples reject wrong sign, zero denominator in an output,
 unreduced result, acceptance of 0/0 and non-idempotent output.
 
-**Important:** these are proposed universal Lean proofs until Lean 4.19.0
-has successfully checked this revision. They concern the Lean model, not the
-JavaScript source or every browser execution.
+**Important:** Lean 4.19.0 checked the universal proofs on the proof-fix
+revision recorded below. They concern the Lean model, not the JavaScript
+source or every browser execution. Require a successful run at the current
+PR head; do not reuse stale results after a proof or workflow change.
 
 ## Run from repository root
 
@@ -54,6 +56,14 @@ with read-only contents permission and no persisted credentials. It runs
 only on matching PR paths, not push, dispatch or publish. The existing job
 runs the complete Lean/JS comparison and arithmetic suite; the optional
 Python mutation runner is for targeted isolated offline verification.
+If Lean exits nonzero, the job emits its captured stdout to stderr, preserves
+the failing exit status, skips the JS comparison, and cleans the temporary CSV.
+A local test extracted this exact shell step and ran it under
+`bash --noprofile --norc -e -o pipefail` with isolated mock `lean` and `node`:
+a valid one-row CSV (exit 0) reached both Node checks; a synthetic Lean error
+(exit 17) appeared on stderr, retained exit 17, and reached neither Node check.
+Both paths deleted the temporary CSV. These are control-flow tests, not
+substitutes for the hosted Lean check.
 
 ## Independent oracle and controls
 
@@ -92,9 +102,22 @@ Local candidate results (Node 24.24.0):
   6 synthetic bridge controls, and 4 expected reduced-size-cap rejections.
 - PASS: existing 1,600-case arithmetic verifier and its 3 negative controls.
 - PASS: 6/6 isolated Q mutants rejected for the targeted reason (0 survivors).
-- NOT RUN: Lean kernel and actual 4,238-row Lean/JS differential;
-  Lean is absent locally and official 4.19.0 download timed out. Required
-  evidence remains missing; do not claim universal proof or merge readiness.
+- NOT RUN locally: Lean kernel and actual 4,238-row Lean/JS differential;
+  Lean is absent locally and official 4.19.0 download timed out.
+
+Hosted verification of PR #8:
+- [Run 50042940082](https://github.com/altsun/phi-calculator/actions/runs/50042940082)
+  failed at the Lean step; the previous stdout redirection hid diagnostics.
+- [Run 50049136646](https://github.com/altsun/phi-calculator/actions/runs/50049136646)
+  exposed four elaboration errors: two unresolved signed-cast goals, an
+  unproved nonzero integer cast, and a failed natAbs rewrite.
+- [Run 50049332420](https://github.com/altsun/phi-calculator/actions/runs/50049332420)
+  **PASS**, proof-fix head `878137de49e6e3f26e9279ba5b1c4bacff20ddd5`:
+  Lean 4.19.0 (compiler commit `6caaee842e94`) checked the proofs and
+  agreed on all 4,238 rows; the 1,600-state arithmetic suite also passed.
+  The repair uses explicit integer equalities, contradiction on the natural
+  magnitude, and definitional reduction of natAbs. No theorem statement or
+  normalization implementation was weakened.
 
 BigInt fixtures include signed 256-digit coprime magnitudes, 511-digit
 inputs reduced into the supported domain, zero numerator, zero denominator,
