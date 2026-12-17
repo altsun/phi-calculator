@@ -39,6 +39,12 @@ jobs:
         run: |
           ref="$(mktemp "$RUNNER_TEMP/phi-reference.XXXXXXXX")"
           trap 'rm -f "$ref"' EXIT
-          lean --run verification/lean/Fraction.lean > "$ref"
+          if lean --run verification/lean/Fraction.lean > "$ref"; then
+            :
+          else
+            status=$?
+            cat "$ref" >&2
+            exit "$status"
+          fi
           node verification/lean/check.mjs "$ref"
           node verification/check.mjs
