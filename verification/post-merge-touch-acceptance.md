@@ -46,7 +46,7 @@ Runtime baseline: `54cd629b25d967f8221d853bf3e99d0d9938302b` (current `main` at 
 | Check | Result |
 | --- | --- |
 | `node verification/check-touch-editing.mjs` against the full checkout | PASS: 9,330 bounded transitions; all three modes reachable; 24 focused-event cases; six model mutants rejected. |
-| `verification/browser-touch-editing.py` against the full app via a loopback server | PASS: Windows headless Chrome 159.0.8154.59 and Playwright 1.65.2 at 320, 390 and 1024 CSS px; first tap after keypad entry, caret position, paste/copy, cancellation, blur, and Text/Math mode. |
+| `verification/browser-touch-editing.py` against the full app via a loopback server | PASS: Windows headless Chrome 159.0.8154.59 and Playwright 1.65.2 Touch emulation at 320 and 390 CSS px verified the first tap after keypad entry and touch cancellation. The 1024 CSS px run verified mouse clicks, not touch. Both input paths covered caret position, paste/copy, blur, and Text/Math mode. |
 | Browser negative control | PASS: intercept only the local response for `docs/editor.mjs` to disable `protectTouchClick` (remove `if(pending&&event.button===0)event.preventDefault();`). The served mutant reached the focused first-tap assertion but stayed in Math instead of entering touch edit mode. Original bytes unchanged. |
 | Native iOS Safari, including the OS clipboard menu and real scrolling gestures | NOT RUN; Chromium emulation is not evidence for this device-specific behavior. |
 
