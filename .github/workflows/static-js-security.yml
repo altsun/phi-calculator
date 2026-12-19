@@ -1,0 +1,52 @@
+name: Semgrep browser JavaScript (advisory)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/static-js-security.yml'
+      - 'verification/static-js-security.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: static-js-security-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: ${{ github.repository == 'altsun/phi-calculator' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Validate offline scanner and advisory reporting
+        shell: bash
+        run: |
+          set -euo pipefail
+          image='semgrep/semgrep:1.188.0@sha256:6b9720fe4840fd9469f9189ce61a8cfa5ff6200c786e7ef5a822c3ec58f880c8'
+          check=verification/static-js-security.py
+          umask 077
+          temp=$(mktemp -d "$RUNNER_TEMP/static-js-security.XXXXXX")
+          trap 'rm -rf -- "$temp"' EXIT
+          python3 "$check" selftest
+          mode=$(python3 "$check" stage "$temp" 'altsun/phi-calculator')
+          chmod -R a+rX "$temp/scan"
+          docker pull "$image"
+          scan() {
+            docker run --rm --network=none --cap-drop=ALL --security-opt=no-new-privileges \
+              --read-only --tmpfs /tmp:rw,nosuid,nodev --user 65534:65534 \
+              --env HOME=/tmp --env XDG_CACHE_HOME=/tmp \
+              --mount "type=bind,src=$temp/scan,dst=/src,readonly" --workdir /src \
+              --entrypoint semgrep "$image" scan --metrics=off --disable-version-check \
+              --disable-nosem --strict --config /src/rules.yml --json "$1" >"$2" 2>"$temp/semgrep.stderr" || {
+                echo '::error::NOT SCANNED: Semgrep did not complete.'
+                return 1
+              }
+          }
+          scan fixture.mjs "$temp/fixture.json"
+          python3 "$check" verify "$temp/fixture.json" "$temp/fixture"
+          if [[ "$mode" == source ]]; then
+            scan source "$temp/source.json"
+            python3 "$check" verify "$temp/source.json" "$temp/expected.json"
+          fi

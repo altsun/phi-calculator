@@ -39,4 +39,15 @@ Record exact revision, versions, exit codes and output. The browser oracle uses 
 
 Native iOS Safari requires a separate device check of first tap, keyboard, selection, OS clipboard menu, scrolling/cancellation and mode changes. Chromium emulation is not a substitute.
 
-Acceptance gate: BLOCKED pending real application browser evidence and native Safari acceptance. No runtime changes are proposed by this report.
+## December 19 retest of the current editor
+
+Runtime baseline: `54cd629b25d967f8221d853bf3e99d0d9938302b` (current `main` at retest). The proposed merge changes only this Markdown evidence file. The runtime tree under `docs/` is unchanged.
+
+| Check | Result |
+| --- | --- |
+| `node verification/check-touch-editing.mjs` against the full checkout | PASS: 9,330 bounded transitions; all three modes reachable; 24 focused-event cases; six model mutants rejected. |
+| `verification/browser-touch-editing.py` against the full app via a loopback server | PASS: Windows headless Chrome 159.0.8154.59 and Playwright 1.65.2 at 320, 390 and 1024 CSS px; first tap after keypad entry, caret position, paste/copy, cancellation, blur, and Text/Math mode. |
+| Browser negative control | PASS: intercept only the local response for `docs/editor.mjs` to disable `protectTouchClick` (remove `if(pending&&event.button===0)event.preventDefault();`). The served mutant reached the focused first-tap assertion but stayed in Math instead of entering touch edit mode. Original bytes unchanged. |
+| Native iOS Safari, including the OS clipboard menu and real scrolling gestures | NOT RUN; Chromium emulation is not evidence for this device-specific behavior. |
+
+The abstract transition table and known-answer inputs above are independent specifications, not derived from the implementation. The Chromium result provides actual application evidence for this exact runtime baseline, not an iOS acceptance or release claim. Publishing this historical evidence does not assert native Safari acceptance.
