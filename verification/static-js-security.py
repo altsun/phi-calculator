@@ -7,6 +7,7 @@ Re-run with: python3 verification/static-js-security.py selftest
 Actual scanner and synthetic controls: .github/workflows/static-js-security.yml.
 """
 from collections import Counter
+from hashlib import sha256
 from itertools import product
 import json
 import os
@@ -63,7 +64,7 @@ def gate(repo, expected, event, base, ref):
         return "deny"
     if event == "pull_request" and base == "main":
         return "fixture"
-    if event == "workflow_dispatch" and ref == MAIN:
+    if event in {"push", "workflow_dispatch"} and ref == MAIN:
         return "source"
     return "deny"
 
@@ -123,14 +124,89 @@ def receipt(data, expected_files):
     return found
 
 
+# Constrained YAML profile: refuse unreviewed edits rather than interpreting
+# arbitrary YAML. The platform still owns actual webhook and path matching.
+WORKFLOW_HEADER = """name: Semgrep browser JavaScript (advisory)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/static-js-security.yml'
+      - 'verification/static-js-security.py'
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/static-js-security.yml'
+      - 'verification/static-js-security.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: static-js-security-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+"""
+JOB_GUARD = "    if: ${{ github.repository == 'altsun/phi-calculator' && (github.event_name == 'pull_request' || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main')) }}"
+# Reviewed byte identity of the full jobs block, after the top-level delimiter.
+JOB_POLICY_SHA256 = "6db896046f8ab93a7f8129c84d54162aa53458fd1f8bf54c571d98c156b6c8f7"
+
+
+def workflow_contract(body):
+    header, marker, jobs = body.partition("jobs:\n")
+    if marker != "jobs:\n" or header != WORKFLOW_HEADER:
+        fail("Workflow trigger or permission policy drift.")
+    if not jobs.startswith("  verify:\n" + JOB_GUARD + "\n"):
+        fail("Workflow job guard drift.")
+    if sha256(jobs.encode("utf-8")).hexdigest() != JOB_POLICY_SHA256:
+        fail("Workflow job body drift.")
+
+def check_workflow():
+    path = Path(__file__).resolve().parents[1] / ".github/workflows/static-js-security.yml"
+    body = path.read_text(encoding="utf-8")
+    workflow_contract(body)
+    def one(text, marker, replacement):
+        if text.count(marker) != 1:
+            fail("Workflow mutation anchor drift.")
+        return text.replace(marker, replacement, 1)
+    controls = (
+        (one(body, "      - 'docs/**'\n", ""), "trigger"),
+        (one(body, "  push:\n    branches: [main]", "  push:\n    branches: ['**']"), "trigger"),
+        (one(body, "  pull_request:\n", "  pull_request_target:\n"), "trigger"),
+        (one(body, "  contents: read\n", "  contents: write\n"), "permission"),
+        (one(body, JOB_GUARD, "    if: ${{ true }}"), "job guard"),
+        (body + "  extra:\n    permissions:\n      contents: write\n", "job body"),
+        (one(body, "      - name: Validate offline scanner and advisory reporting\n",
+             "      - name: Validate offline scanner and advisory reporting\n        if: false\n"), "job body"),
+    )
+    for mutant, reason in controls:
+        try:
+            workflow_contract(mutant)
+        except ValueError as exc:
+            if reason not in str(exc):
+                raise
+        else:
+            fail("Policy accepted a prohibited workflow mutation.")
+    return len(controls)
+
+
 def selftest():
     # Independent oracle: table of permitted triples (event, base, ref).
-    domains = (("pull_request", "workflow_dispatch", "push"), ("main", "other"), (MAIN, "other"))
+    domains = (
+        ("pull_request", "workflow_dispatch", "push", "pull_request_target", "schedule"),
+        ("main", "other", ""),
+        (MAIN, "refs/heads/main/child", "refs/tags/main", "refs/pull/9/merge"),
+    )
     oracle = {
         ("pull_request", "main", MAIN): "fixture",
-        ("pull_request", "main", "other"): "fixture",
+        ("pull_request", "main", "refs/heads/main/child"): "fixture",
+        ("pull_request", "main", "refs/tags/main"): "fixture",
+        ("pull_request", "main", "refs/pull/9/merge"): "fixture",
         ("workflow_dispatch", "main", MAIN): "source",
         ("workflow_dispatch", "other", MAIN): "source",
+        ("workflow_dispatch", "", MAIN): "source",
+        ("push", "main", MAIN): "source",
+        ("push", "other", MAIN): "source",
+        ("push", "", MAIN): "source",
     }
     n = 0
     for expected, repo, dims in product(ROOTS, (*ROOTS, "unapproved/repo"), product(*domains)):
@@ -160,7 +236,7 @@ def selftest():
                 raise
         else:
             fail("Malformed receipt passed.")
-    print(f"PASS: {n} routing states and four rejected receipt mutations.")
+    print(f"PASS: {n} routing states, {check_workflow()} rejected workflow mutations, and four rejected receipt mutations.")
 
 
 def main():

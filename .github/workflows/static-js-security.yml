@@ -5,15 +5,21 @@ on:
     paths:
       - '.github/workflows/static-js-security.yml'
       - 'verification/static-js-security.py'
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/static-js-security.yml'
+      - 'verification/static-js-security.py'
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: static-js-security-${{ github.ref }}
+  group: static-js-security-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   verify:
-    if: ${{ github.repository == 'altsun/phi-calculator' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) }}
+    if: ${{ github.repository == 'altsun/phi-calculator' && (github.event_name == 'pull_request' || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
