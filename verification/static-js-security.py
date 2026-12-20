@@ -7,6 +7,7 @@ Re-run with: python3 verification/static-js-security.py selftest
 Actual scanner and synthetic controls: .github/workflows/static-js-security.yml.
 """
 from collections import Counter
+from hashlib import sha256
 from itertools import product
 import json
 import os
@@ -146,6 +147,9 @@ concurrency:
   cancel-in-progress: true
 """
 JOB_GUARD = "    if: ${{ github.repository == 'altsun/phi-calculator' && (github.event_name == 'pull_request' || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main')) }}"
+# Reviewed byte identity of the full jobs block, after the top-level delimiter.
+JOB_POLICY_SHA256 = "6db896046f8ab93a7f8129c84d54162aa53458fd1f8bf54c571d98c156b6c8f7"
+
 
 def workflow_contract(body):
     header, marker, jobs = body.partition("jobs:\n")
@@ -153,6 +157,8 @@ def workflow_contract(body):
         fail("Workflow trigger or permission policy drift.")
     if not jobs.startswith("  verify:\n" + JOB_GUARD + "\n"):
         fail("Workflow job guard drift.")
+    if sha256(jobs.encode("utf-8")).hexdigest() != JOB_POLICY_SHA256:
+        fail("Workflow job body drift.")
 
 def check_workflow():
     path = Path(__file__).resolve().parents[1] / ".github/workflows/static-js-security.yml"
@@ -168,6 +174,9 @@ def check_workflow():
         (one(body, "  pull_request:\n", "  pull_request_target:\n"), "trigger"),
         (one(body, "  contents: read\n", "  contents: write\n"), "permission"),
         (one(body, JOB_GUARD, "    if: ${{ true }}"), "job guard"),
+        (body + "  extra:\n    permissions:\n      contents: write\n", "job body"),
+        (one(body, "      - name: Validate offline scanner and advisory reporting\n",
+             "      - name: Validate offline scanner and advisory reporting\n        if: false\n"), "job body"),
     )
     for mutant, reason in controls:
         try:
