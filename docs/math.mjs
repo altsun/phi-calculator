@@ -240,6 +240,13 @@ function divisors(n){
   const out=[];for(let i=1n;i*i<=n;i++)if(n%i===0n){out.push(i);if(i*i!==n)out.push(n/i);}
   return out;
 }
+function quadraticData([c,b,a]){
+  const d=b.mul(b).sub(new Q(4n).mul(a).mul(c)),t=new Q(2n).mul(a);
+  const nr=d.n<0n?null:root(d.n),dr=nr===null?null:root(d.d);
+  if(nr===null||dr===null)return {b,d,t,roots:null};
+  const h=new Q(nr,dr);
+  return {b,d,t,roots:[b.neg().sub(h).div(t),b.neg().add(h).div(t)]};
+}
 function factor(p){
   if(p.length<2)return polyText(p);
   const lead=p.at(-1), roots=[];let q=p.map(x=>x.div(lead));
@@ -248,6 +255,16 @@ function factor(p){
     if(!q[0].n)r=zero;
     else if(q.length===2)r=q[0].neg().div(q[1]);
     else{
+      if(q.length===3){
+        try{
+          const {roots: pair}=quadraticData(q);
+          if(pair){roots.push(pair[1],pair[0]);q=[one];}
+          break; // a nonsquare discriminant proves no rational linear factor
+        }catch(error){
+          // Keep the bounded divisor search for oversized exact intermediates.
+          if(error?.message!=="Kết quả chính xác quá lớn.")throw error;
+        }
+      }
       const common=q.reduce((d,v)=>d*v.d/gcd(d,v.d),1n);
       const nums=divisors(q[0].n*(common/q[0].d)),den=divisors(common);
       let checked=0;
@@ -269,12 +286,11 @@ export function algebra(src,mode,grammar=HISTORY_GRAMMAR){
   if(mode!=="solve"||p.length>3)throw Error("Hỗ trợ giải phương trình bậc 1 và bậc 2.");
   if(p.length===1)return p[0].n?"Vô nghiệm":"Vô số nghiệm";
   if(p.length===2)return `x = ${p[0].neg().div(p[1])}`;
-  const [c,b,a]=p,d=b.mul(b).sub(new Q(4n).mul(a).mul(c)),t=new Q(2n).mul(a);
+  const {b,d,t,roots}=quadraticData(p);
   if(d.n<0n)return "Không có nghiệm thực";
-  const nr=root(d.n),dr=root(d.d);
-  if(nr!==null&&dr!==null){
-    const h=new Q(nr,dr),r=b.neg().sub(h).div(t),s=b.neg().add(h).div(t);
-    return h.n?`x₁ = ${r}   ·   x₂ = ${s}`:`x = ${r} (nghiệm kép)`;
+  if(roots){
+    const [r,s]=roots;
+    return d.n?`x₁ = ${r}   ·   x₂ = ${s}`:`x = ${r} (nghiệm kép)`;
   }
   return `x = (${b.neg()} ± √(${d})) / (${t})  ≈  ${display((-Number(b)-Math.sqrt(+d))/+t)}, ${display((-Number(b)+Math.sqrt(+d))/+t)}`;
 }

@@ -35,6 +35,7 @@ const paths = [
   ['verification/check-editor-state-space.mjs', true],
   ['verification/check-key-sequences.mjs', true],
   ['verification/check-touch-editing.mjs', true],
+  ['verification/check-quadratic-factor.mjs', true],
   ['.github/workflows/editor-checks.yml', true],
   ['README.md', false], ['docs-other/app.mjs', false],
   ['verification/editor-ci-other/check.mjs', false],
@@ -67,6 +68,8 @@ const controls = [
   { pull_request: { ...events.pull_request, branches: ['main', 'feature'] } },
   { pull_request: { ...events.pull_request, paths: events.pull_request.paths.filter(p => p !== 'docs/**') } },
   { pull_request: { ...events.pull_request, paths: [...events.pull_request.paths, 'README.md'] } },
+  { pull_request: { ...events.pull_request, paths: events.pull_request.paths.filter(p => p !==
+    'verification/check-quadratic-factor.mjs') } },
 ];
 const { cases, accepted } = verify(events);
 for (const control of controls) {

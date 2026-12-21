@@ -9,6 +9,7 @@ on: {
       "verification/editor-ci/**",
       "verification/check-editor-state-space.mjs",
       "verification/check-key-sequences.mjs",
+      "verification/check-quadratic-factor.mjs",
       "verification/check-touch-editing.mjs"
     ]
   }
@@ -42,3 +43,5 @@ jobs:
           node verification/check-editor-state-space.mjs
           node verification/check-key-sequences.mjs
           node verification/check-touch-editing.mjs
+      - name: Check exact rational quadratic factorization
+        run: node verification/check-quadratic-factor.mjs
