@@ -1,0 +1,9 @@
+version = 1
+
+# Only the two immutable Agent Ops snapshots have verified external-source
+# MIT provenance. This is not a license declaration for Phi Calculator.
+[[annotations]]
+path = [".agents/rules/shared/pr-attribution.md", ".agents/rules/shared/verification.md"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 altsun"
+SPDX-License-Identifier = "MIT"
