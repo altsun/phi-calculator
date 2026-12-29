@@ -1,7 +1,47 @@
 """Loopback browser regression. Run after starting the README's local server."""
 import os
+from unittest import TestCase
 
 from playwright.sync_api import expect, sync_playwright
+
+
+def check_angle_units(page):
+    language = page.locator("#language")
+    button = page.locator("#angle")
+    status = page.locator("#angle-status")
+
+    def check(locale, unit, name):
+        expect(page.locator("html")).to_have_attribute("lang", locale)
+        expect(language).to_have_value(locale)
+        for display in (button, status):
+            expect(display).to_be_visible()
+            expect(display).to_have_text(unit)
+        expect(button).to_have_role("button")
+        expect(button, f"Wrong {locale} {unit} accessible name").to_have_accessible_name(name, timeout=500)
+
+    check("vi", "DEG", "Đơn vị góc: độ")
+    button.press("Space")
+    check("vi", "RAD", "Đơn vị góc: radian")
+    language.select_option("en")
+    check("en", "RAD", "Angle unit: radians")
+    language.select_option("vi")
+    check("vi", "RAD", "Đơn vị góc: radian")
+
+    # A stale English name must fail even when both visible displays still say RAD.
+    button.evaluate("el => el.setAttribute('aria-label', 'Angle unit: radians')")
+    expect(button).to_have_accessible_name("Angle unit: radians")
+    with TestCase().assertRaisesRegex(AssertionError, "^Wrong vi RAD accessible name"):
+        check("vi", "RAD", "Đơn vị góc: radian")
+
+    page.reload()
+    check("vi", "RAD", "Đơn vị góc: radian")
+    page.locator("#expr").fill("sin(π/2)")
+    page.locator("#expr").press("Enter")
+    expect(page.locator("#result")).to_have_text("1")
+    button.press("Enter")
+    check("vi", "DEG", "Đơn vị góc: độ")
+    language.select_option("en")
+    check("en", "DEG", "Angle unit: degrees")
 
 
 with sync_playwright() as p:
@@ -103,6 +143,12 @@ with sync_playwright() as p:
     legacy.locator("#language").select_option("vi")
     expect(legacy.locator("#graph-result")).to_have_text("Ký tự không hợp lệ.")
     expect(legacy.locator("#history")).to_contain_text("Không có nghiệm thực")
+
+    angles = browser.new_page(viewport={"width": 320, "height": 780})
+    angles.on("pageerror", lambda error: errors.append(str(error)))
+    angles.goto(base)
+    check_angle_units(angles)
     assert not errors, errors
     browser.close()
+    print("Chromium: DEG/RAD keyboard toggles, VI/EN names, reload and stale-name control passed.")
     print("Chromium: language switch, live content, preferences, history, 320px layout, and storage failure passed.")
