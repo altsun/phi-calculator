@@ -1,0 +1,298 @@
+name: Contributor schema diagnostic (read only)
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Exact owner-approved current main commit
+        required: true
+        type: string
+permissions: {}
+jobs:
+  diagnostic:
+    if: ${{ github.repository == 'altsun/phi-calculator' && github.repository_id == '1493616805' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'altsun' && github.actor_id == '23631165' && github.triggering_actor == 'altsun' && github.run_attempt == '1' && inputs.expected_sha == github.sha }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Inspect fixed query stages
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          DIAGNOSTIC_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          import json
+          import os
+          import re
+          from urllib.error import HTTPError, URLError
+          from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
+
+          ENDPOINT = "https://api.github.com/graphql"
+          REPO = "altsun/phi-calculator"
+          ID = 1493616805
+          MAX_BYTES = 262144
+          TIMEOUT = 15
+          SCOPE = {
+              "GITHUB_REPOSITORY": REPO, "GITHUB_REPOSITORY_ID": str(ID),
+              "GITHUB_REF": "refs/heads/main", "GITHUB_EVENT_NAME": "workflow_dispatch",
+              "GITHUB_ACTOR": "altsun", "GITHUB_ACTOR_ID": "23631165",
+              "GITHUB_TRIGGERING_ACTOR": "altsun", "GITHUB_RUN_ATTEMPT": "1",
+          }
+          S, I, NN, LS = "SCALAR", "INPUT_OBJECT", "NON_NULL", "LIST"
+          SCHEMAS = {
+              "branch": ("CommittableBranch", {"branchName": (S, "String"), "id": (S, "ID"),
+                                              "repositoryNameWithOwner": (S, "String")}),
+              "input": ("CreateCommitOnBranchInput", {"branch": (NN, (I, "CommittableBranch")),
+                        "clientMutationId": (S, "String"), "expectedHeadOid": (NN, (S, "GitObjectID")),
+                        "fileChanges": (I, "FileChanges"), "message": (NN, (I, "CommitMessage"))}),
+              "changes": ("FileChanges", {"additions": (LS, (NN, (I, "FileAddition"))),
+                                         "deletions": (LS, (NN, (I, "FileDeletion")))}),
+              "addition": ("FileAddition", {"path": (NN, (S, "String")), "contents": (NN, (S, "Base64String"))}),
+              "message": ("CommitMessage", {"body": (S, "String"), "headline": (NN, (S, "String"))}),
+          }
+          TYPE_FIELDS = "kind name inputFields { name type { kind name ofType { kind name ofType { kind name } } } }"
+          QUERIES = {
+              "root": "query DiagnosticRoot { __typename }",
+              "repository": ('query DiagnosticRepository { repository(owner:"altsun",name:"phi-calculator")'
+                             '{ databaseId nameWithOwner defaultBranchRef { name target { __typename oid } } } }'),
+              **{stage: 'query DiagnosticType { __type(name:"' + name + '"){' + TYPE_FIELDS + ' } }'
+                 for stage, (name, _) in SCHEMAS.items()},
+          }
+          STAGES = tuple(QUERIES)
+          CODES = frozenset(("undefinedField", "variableRequiresValidType", "argumentLiteralsIncompatible",
+                             "variableMismatch", "argumentNotAccepted", "inputObjectFieldMismatch"))
+          TYPES = frozenset(("FORBIDDEN", "NOT_FOUND", "UNPROCESSABLE", "RATE_LIMITED"))
+          HTTP_CODES = frozenset((400, 401, 403, 404, 409, 422, 429, 500, 502, 503, 504))
+          TRANSPORT = frozenset(("http_unknown", "redirect_refused", "transport_failure", "response_size",
+                                 "invalid_json", "invalid_content_type", "invalid_token", "transport_unknown")
+                                + tuple("http_" + str(code) for code in HTTP_CODES))
+
+
+          class ProbeError(Exception):
+              pass
+
+
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+
+
+          def reject_number(value):
+              raise ValueError("unsupported numeric token")
+
+
+          def unique_object(items):
+              result = {}
+              for key, value in items:
+                  if key in result:
+                      raise ValueError("duplicate key")
+                  result[key] = value
+              return result
+
+
+          def decode(data):
+              if type(data) is not bytes or len(data) > MAX_BYTES:
+                  raise ProbeError("response_size")
+              try:
+                  return json.loads(data.decode("utf-8"), object_pairs_hook=unique_object,
+                                    parse_float=reject_number, parse_constant=reject_number)
+              except (UnicodeError, ValueError, RecursionError):
+                  raise ProbeError("invalid_json") from None
+
+
+          class ReadTransport:
+              def __init__(self, token, opener=None):
+                  self.token = token
+                  # Hosted GitHub ordinary token, no inherited proxy or redirect forwarding.
+                  self.opener = opener if opener is not None else build_opener(ProxyHandler({}), NoRedirect())
+
+              def request(self, stage):
+                  if stage not in QUERIES:
+                      raise ProbeError("transport_unknown")
+                  if type(self.token) is not str or not self.token or len(self.token) > 8192 or not self.token.isascii() or \
+                     any(ord(char) <= 32 or ord(char) == 127 for char in self.token):
+                      raise ProbeError("invalid_token")
+                  # The stage selects one literal query. No mutation, caller-supplied
+                  # GraphQL, variables, external URL, or authentication retry path exists.
+                  payload = json.dumps({"query": QUERIES[stage]}, separators=(",", ":")).encode("utf-8")
+                  req = Request(ENDPOINT, data=payload, method="POST", headers={
+                      "Authorization": "Bearer " + self.token,
+                      "Content-Type": "application/json", "Accept": "application/json",
+                      "User-Agent": "phi-contributor-schema-diagnostic",
+                  })
+                  try:
+                      with self.opener.open(req, timeout=TIMEOUT) as response:
+                          if response.geturl() != ENDPOINT:
+                              raise ProbeError("redirect_refused")
+                          if response.status != 200:
+                              raise ProbeError("http_" + str(response.status) if response.status in HTTP_CODES else "http_unknown")
+                          content_type = response.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
+                          if content_type not in ("application/json", "application/graphql-response+json"):
+                              raise ProbeError("invalid_content_type")
+                          return decode(response.read(MAX_BYTES + 1))
+                  except HTTPError as error:
+                      code = error.code
+                      error.close()  # Never read or print the response error body.
+                      if 300 <= code < 400:
+                          raise ProbeError("redirect_refused") from None
+                      raise ProbeError("http_" + str(code) if code in HTTP_CODES else "http_unknown") from None
+                  except (URLError, OSError, TimeoutError):
+                      raise ProbeError("transport_failure") from None
+
+
+          def permitted(env):
+              sha = env.get("GITHUB_SHA")
+              return (all(env.get(key) == value for key, value in SCOPE.items())
+                      and type(sha) is str and re.fullmatch(r"[0-9a-f]{40}", sha) is not None
+                      and env.get("EXPECTED_SHA") == sha)
+
+
+          def known(value, allowed):
+              return value if type(value) is str and value in allowed else "UNKNOWN"
+
+
+          def path_class(error, stage):
+              if "path" not in error:
+                  return "missing"
+              path = error["path"]
+              if type(path) is not list or not 1 <= len(path) <= 12 or any(
+                  not ((type(item) is str and 1 <= len(item) <= 128) or
+                       (type(item) is int and 0 <= item <= 100000)) for item in path
+              ):
+                  return "invalid"
+              if stage == "root" and path[0] == "__typename":
+                  return "root"
+              if stage == "repository" and path[0] == "repository":
+                  return "repository"
+              if stage in SCHEMAS and path[0] == "__type":
+                  return "type"
+              return "other"
+
+
+          def stage_result(stage, status, reason, count=0, types=(), codes=(), paths=(), data_present=False):
+              return {"stage": stage, "status": status, "reason": reason, "error_count": count,
+                      "types": sorted(set(types)), "codes": sorted(set(codes)),
+                      "path_classes": sorted(set(paths)), "data_present": data_present}
+
+
+          def type_shape(value, depth=0):
+              if type(value) is not dict or depth > 2:
+                  return None
+              keys = {"kind", "name", "ofType"} if depth < 2 else {"kind", "name"}
+              if set(value) != keys:
+                  return None
+              kind, name = value["kind"], value["name"]
+              inner = value.get("ofType")
+              if kind in (NN, LS) and name is None:
+                  nested = type_shape(inner, depth + 1)
+                  return (kind, nested) if nested is not None else None
+              if kind in (S, I) and type(name) is str and inner is None:
+                  return kind, name
+              return None
+
+
+          def schema_matches(data, stage):
+              if set(data) != {"__type"}:
+                  return False
+              info = data["__type"]
+              name, expected = SCHEMAS[stage]
+              if (type(info) is not dict or set(info) != {"kind", "name", "inputFields"}
+                      or info["kind"] != I or info["name"] != name or type(info["inputFields"]) is not list
+                      or len(info["inputFields"]) != len(expected)):
+                  return False
+              observed = {}
+              for field in info["inputFields"]:
+                  if (type(field) is not dict or set(field) != {"name", "type"} or type(field["name"]) is not str
+                          or field["name"] in observed):
+                      return False
+                  observed[field["name"]] = type_shape(field["type"])
+              return observed == expected
+
+
+          def identity_matches(data, sha):
+              if set(data) != {"repository"} or type(data["repository"]) is not dict:
+                  return False
+              repo = data["repository"]
+              if (set(repo) != {"databaseId", "nameWithOwner", "defaultBranchRef"}
+                      or type(repo["databaseId"]) is not int or repo["databaseId"] != ID
+                      or repo["nameWithOwner"] != REPO or type(repo["defaultBranchRef"]) is not dict):
+                  return False
+              ref = repo["defaultBranchRef"]
+              return (set(ref) == {"name", "target"} and ref["name"] == "main" and type(ref["target"]) is dict
+                      and ref["target"] == {"__typename": "Commit", "oid": sha})
+
+
+          def classify(stage, response, sha):
+              if type(response) is not dict or set(response) - {"data", "errors", "extensions"}:
+                  return stage_result(stage, "HOLD", "invalid_response")
+              if "errors" in response:
+                  errors = response["errors"]
+                  if type(errors) is not list or not 1 <= len(errors) <= 20 or any(type(error) is not dict for error in errors):
+                      return stage_result(stage, "HOLD", "invalid_errors")
+                  types, codes, paths = [], [], []
+                  for error in errors:
+                      types.append(known(error.get("type"), TYPES))
+                      ext = error.get("extensions")
+                      codes.append(known(ext.get("code") if type(ext) is dict else None, CODES))
+                      paths.append(path_class(error, stage))
+                  return stage_result(stage, "HOLD", "graphql_error", len(errors), types, codes, paths,
+                                      type(response.get("data")) is dict)
+              data = response.get("data")
+              if type(data) is not dict:
+                  return stage_result(stage, "HOLD", "invalid_data")
+              if stage == "root":
+                  ok = data == {"__typename": "Query"}
+                  reason = "root_mismatch"
+              elif stage == "repository":
+                  ok = identity_matches(data, sha)
+                  reason = "identity_mismatch"
+              else:
+                  ok = schema_matches(data, stage)
+                  reason = "schema_mismatch"
+              return stage_result(stage, "OK" if ok else "HOLD", "observed" if ok else reason, data_present=True)
+
+
+          def run(env, transport):
+              if not permitted(env):
+                  return {"scope": "READ_ONLY_DIAGNOSTIC", "status": "HOLD", "reason": "scope_mismatch",
+                          "requests": 0, "stages": [stage_result(stage, "NOT_RUN", "scope_mismatch") for stage in STAGES]}
+              results = []
+              requests = 0
+              stop = False
+              for stage in STAGES:
+                  if stop:
+                      results.append(stage_result(stage, "NOT_RUN", "prior_stage_stopped"))
+                      continue
+                  requests += 1
+                  try:
+                      response = transport.request(stage)
+                      result = classify(stage, response, env["GITHUB_SHA"])
+                  except ProbeError as error:
+                      reason = str(error)
+                      result = stage_result(stage, "HOLD", reason if reason in TRANSPORT else "transport_unknown")
+                      stop = True
+                  except Exception:
+                      result = stage_result(stage, "HOLD", "transport_unknown")
+                      stop = True
+                  results.append(result)
+                  if stage in ("root", "repository") and result["status"] != "OK":
+                      stop = True
+              ok = all(result["status"] == "OK" for result in results)
+              return {"scope": "READ_ONLY_DIAGNOSTIC", "status": "OK" if ok else "HOLD",
+                      "reason": "observed" if ok else "stage_unverified", "requests": requests, "stages": results}
+
+
+          def main():
+              try:
+                  receipt = run(os.environ, ReadTransport(os.environ.get("DIAGNOSTIC_TOKEN")))
+              except Exception:
+                  receipt = {"scope": "READ_ONLY_DIAGNOSTIC", "status": "HOLD",
+                             "reason": "runtime_unknown", "requests": None, "stages": []}
+              print(json.dumps(receipt, sort_keys=True, separators=(",", ":")), flush=True)
+              return 0 if receipt["status"] == "OK" else 2
+
+
+          if __name__ == "__main__":
+              raise SystemExit(main())
+          PY
