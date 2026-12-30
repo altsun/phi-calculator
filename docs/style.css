@@ -47,3 +47,88 @@ footer{display:flex;justify-content:space-between;gap:.5rem;padding:1rem .1rem;c
 
 .math-virtual{opacity:.68}
 .math-hole.math-virtual{outline:1px dashed currentColor;outline-offset:-1px;border-radius:.15em;margin-inline:.08em;text-align:center}
+
+
+/* ---------------------------------------------------------------------------
+   Phone fit: on small screens the calculator is the viewport.
+   The page does not scroll vertically; every section shrinks to fit the
+   visible height instead. History stays reachable by tapping its own list.
+   --------------------------------------------------------------------------- */
+@media (max-width: 680px) {
+  html, body { height: 100%; overflow-x: hidden; }
+  body { display: flex; flex-direction: column; min-height: 100svh; }
+
+  .top { padding: .5rem .65rem; gap: .4rem; }
+  .brand strong { font-size: 1.15rem; }
+  .brand span:not(.mark) { font-size: .78rem; }
+  .mark { height: 2.1rem; width: 2.1rem; border-radius: .7rem; font-size: 1.45rem; }
+  .top-controls select, .top-controls .outline { min-height: 36px; padding: .3rem .55rem; font-size: .9rem; }
+
+  main { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; padding: 0 .55rem .35rem; }
+  .nav { width: 100%; margin: .1rem 0 .45rem; padding: .22rem; border-radius: .7rem; }
+  .nav button { min-height: 38px; padding: .3rem .2rem; font-size: .92rem; }
+
+  .workspace { display: flex; flex-direction: column; flex: 1 1 auto; gap: .5rem; min-height: 0; }
+  .panel { border-radius: .85rem; padding: .55rem .6rem; box-shadow: none; }
+
+  /* The calculator panel owns the remaining height and never grows past it. */
+  .calc { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; overflow: hidden; }
+  .screen { flex: 0 1 auto; min-height: 5.9rem; margin-bottom: .4rem; padding: .4rem .6rem; border-radius: .7rem; }
+  .calc .math-field { min-height: 2.2rem; flex: 0 0 auto; }
+  .calc .math-display { min-height: 2rem; overflow: hidden; }
+  .screen input { font-size: 1.05rem; padding: .25rem .1rem; }
+  .screen output { font-size: clamp(1.15rem, 4.6vw, 1.6rem); line-height: 1.25; }
+  .calc .math-display { font-size: 1.25rem; min-height: 2.3rem; padding: .35rem .45rem; }
+  .eyebrow label, .section-label { font-size: .72rem; }
+  .calc-edit-controls { flex-wrap: nowrap; gap: .3rem; margin-bottom: .4rem; }
+  .calc-edit-controls .outline, .calc-edit-controls .chip { min-height: 36px; padding: .25rem .45rem; font-size: .82rem; }
+  .calc-edit-controls .math-tools { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .calc-edit-controls .math-tools::-webkit-scrollbar { display: none; }
+  .calc-edit-controls .math-tools > * { flex: 0 0 auto; }
+
+  /* Keypads absorb the leftover height: scale, not scroll. */
+  .keys { gap: .28rem; flex: 0 1 auto; min-height: 0; }
+  .science { gap: .22rem; margin-bottom: .4rem; flex: 3 1 0; min-height: 0; }
+  .primary { flex: 5 1 0; }
+  .key { min-height: 0; font-size: 1rem; border-radius: .55rem; height: auto; align-self: stretch; overflow: hidden; }
+  .science .key { font-size: .92rem; }
+  .science { grid-template-rows: repeat(3, minmax(0, 1fr)); }
+  .primary { grid-template-rows: repeat(5, minmax(0, 1fr)); }
+  .science { min-height: 5.4rem; }
+  .primary { min-height: 9rem; }
+  .calc .hint { display: none; margin: 0; }
+
+  /* History and footer become a compact strip, not extra scrolling. */
+  .history { flex: 0 0 auto; min-height: 0; overflow: hidden; }
+  .history h2 { font-size: 1.05rem; }
+  .history p { margin: .35rem 0 0; font-size: .82rem; }
+  .history ol { max-height: 4.6rem; margin-top: .35rem; }
+  .history li button { padding: .4rem .3rem; }
+  footer { flex: 0 0 auto; padding: .35rem .15rem .1rem; font-size: .78rem; }
+}
+
+/* Extra-short screens (e.g. 360x640): trim the margins further. */
+@media (max-width: 680px) and (max-height: 700px) {
+  .top { padding: .25rem .5rem; }
+  .brand span:not(.mark) { display: none; }
+  .brand strong { font-size: 1.05rem; }
+  .mark { height: 1.8rem; width: 1.8rem; font-size: 1.2rem; }
+  .top-controls select, .top-controls .outline { min-height: 32px; padding: .2rem .45rem; font-size: .82rem; }
+  .nav { margin: 0 0 .3rem; padding: .18rem; }
+  .nav button { min-height: 34px; padding: .2rem .2rem; font-size: .86rem; }
+  .screen { margin-bottom: .3rem; }
+  .key { height: auto; }
+  .science { gap: .16rem; margin-bottom: .26rem; }
+  .history { padding: .35rem .5rem; }
+  .history h2 { font-size: .95rem; }
+  .history p { display: none; }
+  .history ol { max-height: 1.8rem; margin-top: .2rem; }
+  .history .aside-head { gap: .4rem; }
+  .screen { min-height: 4.6rem; padding: .3rem .5rem; }
+  .calc .math-display { min-height: 1.9rem; }
+  .calc .math-field { min-height: 2rem; }
+  .screen .eyebrow { line-height: 1.1; }
+  .history ol { max-height: 3.4rem; }
+  footer span:last-child { display: none; }
+  footer { padding: .2rem .1rem 0; font-size: .7rem; }
+}
