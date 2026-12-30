@@ -1,0 +1,13 @@
+name: Contributors README pilot
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  preview:
+    if: ${{ github.repository == 'altsun/phi-calculator' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' }}
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: altsun/agent-ops/.github/workflows/contributors-readme.yml@85bf8bb349448b7b84b92e01548b79de007a282c
+    with:
+      write_pr: false
