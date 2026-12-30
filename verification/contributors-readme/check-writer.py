@@ -7,9 +7,9 @@ from pathlib import Path
 import sys
 from types import SimpleNamespace
 
-CALLER = "name: Contributors README one-time pilot\non:\n  workflow_dispatch:\n    inputs:\n      write_pr:\n        description: Explicitly propose one contributor README draft PR\n        type: boolean\n        required: true\n        default: false\npermissions: {}\njobs:\n  pilot:\n    if: ${{ github.repository == 'altsun/phi-calculator' && github.repository_id == '1493616805' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor_id == '23631165' && github.triggering_actor == 'altsun' && github.run_attempt == '1' && (toJSON(inputs.write_pr) == 'false' || (toJSON(inputs.write_pr) == 'true' && vars.PHI_CONTRIBUTOR_WRITER_PILOT_SHA == github.sha)) }}\n    permissions:\n      contents: write\n      pull-requests: write\n    uses: altsun/agent-ops/.github/workflows/contributors-readme.yml@e5675feb76667c78007e50bab9c30d83e7b5e112\n    with:\n      write_pr: ${{ toJSON(inputs.write_pr) == 'true' }}\n"
-CENTRAL_BLOB = "2b93cb2ae2a5343108249919bbf25b0187f19465"
-FIXTURE_BLOB = "e7114e7c25d267993690ccdf68ebe3c26574804e"
+CALLER = "name: Contributors README one-time pilot\non:\n  workflow_dispatch:\n    inputs:\n      write_pr:\n        description: Explicitly propose one contributor README draft PR\n        type: boolean\n        required: true\n        default: false\npermissions: {}\njobs:\n  pilot:\n    if: ${{ github.repository == 'altsun/phi-calculator' && github.repository_id == '1493616805' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor_id == '23631165' && github.triggering_actor == 'altsun' && github.run_attempt == '1' && (toJSON(inputs.write_pr) == 'false' || (toJSON(inputs.write_pr) == 'true' && vars.PHI_CONTRIBUTOR_WRITER_PILOT_SHA == github.sha)) }}\n    permissions:\n      contents: write\n      pull-requests: write\n    uses: altsun/agent-ops/.github/workflows/contributors-readme.yml@2651b5e5a634947c759a4534d78b4f9a7813f5cb\n    with:\n      write_pr: ${{ toJSON(inputs.write_pr) == 'true' }}\n"
+CENTRAL_BLOB = "86653ca430f0d792d247169bb8cb61863900aadd"
+FIXTURE_BLOB = "6bce0c0f239e7702868619a27257cff102d62e6d"
 README_BLOB = "2e6896313848555fc7cf29e0fdebf9a1b6bc248c"
 GOOD = ("altsun/phi-calculator", "1493616805", "refs/heads/main", "workflow_dispatch", "23631165", "altsun", "1")
 BAD = ("other/repo", "1", "refs/heads/fork", "pull_request_target", "123", "other", "2")
@@ -93,8 +93,8 @@ def verify(caller, readme, central, fixtures):
     mutations += 1
 
     # Mutable pins must fail the exact admission check before evaluating the workflow.
-    for bad in (caller.replace(b"@e5675feb76667c78007e50bab9c30d83e7b5e112", b"@main"),
-                caller.replace(b"@e5675feb76667c78007e50bab9c30d83e7b5e112", b"@85bf8bb349448b7b84b92e01548b79de007a282c")):
+    for bad in (caller.replace(b"@2651b5e5a634947c759a4534d78b4f9a7813f5cb", b"@main"),
+                caller.replace(b"@2651b5e5a634947c759a4534d78b4f9a7813f5cb", b"@e5675feb76667c78007e50bab9c30d83e7b5e112")):
         need(bad != caller and bad != CALLER.encode(), "pin mutation detected")
         try:
             verify(bad, readme, central, fixtures)
@@ -129,7 +129,7 @@ def verify(caller, readme, central, fixtures):
         except ns["Hold"]:
             return "HOLD"
 
-    # Literal V3 boundary oracle: schema/ref faults refuse before the fixed branch exists.
+    # Literal V4 boundary oracle: exact independent stage order, stop at first failure before branch.
     def preflight_probe(namespace, fault):
         obj = f["Fixture"](namespace, fault=fault)
         obj.rows = [f["row"](1, 23631165, "altsun"), f["row"](24, 98461887, "hamitarsln")]
@@ -139,13 +139,26 @@ def verify(caller, readme, central, fixtures):
             result = "HOLD:" + str(err)
         return result, obj
 
-    for fault, expected in (("schema_old_refname", "graphql_schema_unverified"),
-                            ("schema_wrong_scalar", "graphql_schema_unverified"),
-                            ("schema_stale_oid", "graphql_ref_unverified"),
-                            ("schema_partial_error", "preflight_forbidden")):
+    stages = ("root", "repository", "branch", "input", "changes", "addition", "message")
+    controls = (
+        ("root_type", "preflight_root_mismatch", 1),
+        ("schema_stale_oid", "preflight_repository_ref_unverified", 2),
+        ("schema_old_refname", "preflight_branch_schema_unverified", 3),
+        ("schema_wrong_scalar", "preflight_branch_schema_unverified", 3),
+        ("schema_partial_error", "preflight_branch_graphql_error_t=FORBIDDEN_c=UNKNOWN_p=type_n=1", 3),
+        ("schema_unknown_error", "preflight_input_graphql_error_t=UNKNOWN_c=UNKNOWN_p=other_n=1", 4),
+        ("schema_missing_data", "preflight_changes_data_invalid", 5),
+        ("schema_missing_alias", "preflight_addition_schema_unverified", 6),
+        ("schema_http", "preflight_message_http_403", 7),
+    )
+    for fault, expected, count in controls:
         actual, obj = preflight_probe(ns, fault)
-        need(actual == "HOLD:" + expected and not obj.writes and obj.preflight_reads == 1,
-             "V3 preflight exact refusal before branch")
+        need(actual == "HOLD:" + expected and not obj.writes and obj.branch is None
+             and obj.preflight_reads == count and obj.preflight_stages == list(stages[:count]),
+             "V4 exact first-failure refusal before branch: " + fault)
+    actual, obj = preflight_probe(ns, "preflight_mid_drift")
+    need(actual == "HOLD:base_drift" and not obj.writes and obj.branch is None
+         and obj.preflight_stages == list(stages), "V4 drift after all reads before branch")
 
     anchor = '    graphql_preflight(api, repo, identity, base, sha)'
     need(source.count(anchor) == 1, "preflight mutation anchor")
@@ -154,10 +167,10 @@ def verify(caller, readme, central, fixtures):
     need(actual == "PR_CREATED" and len(obj.writes) == 3 and obj.preflight_reads == 0,
          "preflight omission mutant")
     positive = fixture()
-    need(run(GOOD, True, SHA, positive) == "PR_CREATED" and len(positive.writes) == 3 and positive.preflight_reads == 1, "one draft PR synthetic")
-    need(positive.writes[1][2]["variables"]["input"]["branch"] == {"repositoryNameWithOwner": GOOD[0], "branchName": "automation/contributors-readme"}, "literal V3 branchName contract")
+    need(run(GOOD, True, SHA, positive) == "PR_CREATED" and len(positive.writes) == 3 and positive.preflight_reads == 7 and positive.preflight_stages == list(stages), "one draft PR synthetic")
+    need(positive.writes[1][2]["variables"]["input"]["branch"] == {"repositoryNameWithOwner": GOOD[0], "branchName": "automation/contributors-readme"}, "literal V4 branchName contract")
     need(positive.additions == {"README.md": readme.replace(end, expected_line + b"\n" + end)}, "literal only")
-    need(run(GOOD, True, SHA, positive) == "HOLD" and len(positive.writes) == 3, "repeat no additional writes")
+    need(run(GOOD, True, SHA, positive) == "HOLD" and len(positive.writes) == 3 and positive.preflight_reads == 7, "repeat no additional writes or preflight reads")
     scenarios = [(GOOD, False, SHA, fixture(), SHA, "PREVIEW"),
                  (GOOD, True, "", fixture(), SHA, "HOLD"),
                  (GOOD, True, "b" * 40, fixture(), SHA, "HOLD"),
@@ -172,7 +185,9 @@ def verify(caller, readme, central, fixtures):
         scenarios.append((values, True, SHA, fixture(), SHA, "HOLD"))
     for values, value, flag, obj, sha, expected in scenarios:
         need(run(values, value, flag, obj, sha) == expected and not obj.writes, "zero-write scenario")
-    print(json.dumps({"worlds": worlds, "fp": fp, "fn": fn, "reached": reached, "caller_mutants": mutations, "mock_zero_write_controls": len(scenarios), "mock_writer_positive": 1, "repeat_no_extra_writes": True, "pin_mutants": 2, "v3_preflight_negatives": 4, "v3_preflight_mutants": 1, "v3_branch_name_positive": 1, "actual_network": False}, sort_keys=True))
+        if expected in ("PREVIEW", "NO_CHANGE"):
+            need(obj.preflight_reads == 0, "no needless preflight for preview or no-change")
+    print(json.dumps({"worlds": worlds, "fp": fp, "fn": fn, "reached": reached, "caller_mutants": mutations, "mock_zero_write_controls": len(scenarios), "mock_writer_positive": 1, "repeat_no_extra_writes": True, "pin_mutants": 2, "v4_preflight_negatives": len(controls) + 1, "v4_preflight_mutants": 1, "v4_branch_name_positive": 1, "v4_ordered_reads": 7, "actual_network": False}, sort_keys=True))
 
 
 if __name__ == "__main__":

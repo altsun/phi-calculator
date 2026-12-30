@@ -14,6 +14,6 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: altsun/agent-ops/.github/workflows/contributors-readme.yml@e5675feb76667c78007e50bab9c30d83e7b5e112
+    uses: altsun/agent-ops/.github/workflows/contributors-readme.yml@2651b5e5a634947c759a4534d78b4f9a7813f5cb
     with:
       write_pr: ${{ toJSON(inputs.write_pr) == 'true' }}
