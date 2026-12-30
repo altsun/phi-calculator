@@ -60,4 +60,5 @@ Run `node verification/check-grammar-log.mjs` for 3,125 five-action histories an
 
 <!-- agent-ops:contributors:acknowledged-ids= -->
 <!-- agent-ops:contributors:start -->
+- [@hamitarsln](https://github.com/hamitarsln) ([#24](https://github.com/altsun/phi-calculator/pull/24)) <!-- contributor-id:98461887 -->
 <!-- agent-ops:contributors:end -->
