@@ -1,13 +1,19 @@
-name: Contributors README pilot
+name: Contributors README one-time pilot
 on:
   workflow_dispatch:
+    inputs:
+      write_pr:
+        description: Explicitly propose one contributor README draft PR
+        type: boolean
+        required: true
+        default: false
 permissions: {}
 jobs:
-  preview:
-    if: ${{ github.repository == 'altsun/phi-calculator' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' }}
+  pilot:
+    if: ${{ github.repository == 'altsun/phi-calculator' && github.repository_id == '1493616805' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor_id == '23631165' && github.triggering_actor == 'altsun' && github.run_attempt == '1' && (toJSON(inputs.write_pr) == 'false' || (toJSON(inputs.write_pr) == 'true' && vars.PHI_CONTRIBUTOR_WRITER_PILOT_SHA == github.sha)) }}
     permissions:
       contents: write
       pull-requests: write
     uses: altsun/agent-ops/.github/workflows/contributors-readme.yml@85bf8bb349448b7b84b92e01548b79de007a282c
     with:
-      write_pr: false
+      write_pr: ${{ toJSON(inputs.write_pr) == 'true' }}
