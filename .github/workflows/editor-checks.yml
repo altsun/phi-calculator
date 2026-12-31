@@ -45,3 +45,5 @@ jobs:
           node verification/check-touch-editing.mjs
       - name: Check exact rational quadratic factorization
         run: node verification/check-quadratic-factor.mjs
+      - name: Check exact rational result formatting
+        run: node verification/editor-ci/check-result-format.mjs

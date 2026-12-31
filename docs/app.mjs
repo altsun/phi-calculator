@@ -1,5 +1,6 @@
 import { mountEditor, refreshEditor, keypadKey } from "./editor.mjs";
-import { parse, evaluate, display, algebra, findZeros, solveEquation, approximateEquation, replayGrammar, trackHistoryGrammar, HISTORY_GRAMMAR, formatIntervalRoot } from "./math.mjs";
+import { parse, evaluate, algebra, findZeros, solveEquation, approximateEquation, replayGrammar, trackHistoryGrammar, HISTORY_GRAMMAR, formatIntervalRoot } from "./math.mjs";
+import { normalizeResultFormat, describeResult, renderResult } from "./result-format.mjs";
 import { chooseLanguage, restoreLanguage, message as translate, mathError, mathOutcome } from "./i18n.mjs";
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)];
 const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -14,6 +15,20 @@ if(!Array.isArray(history))history=[];
 history=history.filter(v=>v&&typeof v.expression==="string"&&typeof v.value==="string"
   &&["calc","algebra"].includes(v.mode)).slice(0,50);
 const expr=$("#expr"),result=$("#result"),message=$("#message");
+let resultFormat=normalizeResultFormat(read("result-format","fraction"));
+let currentResult={value:"0",resultKind:"exact"};
+const formatButton=$("#result-format");
+function showResult(){result.textContent=renderResult(currentResult,resultFormat);}
+function syncResultFormat(){
+  formatButton.setAttribute("aria-pressed",resultFormat==="decimal");
+  formatButton.setAttribute("aria-label",t("decimalResult"));
+  formatButton.textContent=t(resultFormat==="decimal"?"resultDecimal":"resultFraction");
+}
+formatButton.onclick=()=>{
+  resultFormat=resultFormat==="decimal"?"fraction":"decimal";
+  write("result-format",resultFormat);syncResultFormat();showResult();
+};
+
 const poly=$("#poly"),range=$("#solve-range");
 const fieldGrammar=new WeakMap();
 function grammarFor(field){return fieldGrammar.get(field)??HISTORY_GRAMMAR;}
@@ -53,16 +68,16 @@ function switchMode(next){
 }
 for(const b of all("[data-mode]"))b.onclick=()=>switchMode(b.dataset.mode);
 function save(entry){
-  if(history[0]?.expression!==entry.expression||history[0]?.value!==entry.value||history[0]?.operation!==entry.operation||history[0]?.grammar!==entry.grammar)
+  if(history[0]?.expression!==entry.expression||history[0]?.value!==entry.value||history[0]?.operation!==entry.operation||history[0]?.grammar!==entry.grammar||history[0]?.resultKind!==entry.resultKind)
     history=[entry,...history].slice(0,50);
   write("history",history);showHistory();
 }
 function showHistory(){
   const list=$("#history");list.replaceChildren();$("#empty").hidden=history.length>0;$("#clear").disabled=!history.length;
   for(const h of history){const li=make("li"),b=make("button");b.type="button";
-    const rendered=h.mode==="algebra"?mathOutcome(language,h.value):h.value;
+    const rendered=h.mode==="algebra"?mathOutcome(language,h.value):renderResult(h,"fraction");
     b.append(make("span",h.expression),make("strong",rendered));
-    b.onclick=()=>{switchMode(h.mode);if(h.mode==="calc"){restoreField(expr,h);result.textContent=h.value;textFor(message,()=>"");expr.focus();}
+    b.onclick=()=>{switchMode(h.mode);if(h.mode==="calc"){restoreField(expr,h);currentResult=h;showResult();textFor(message,()=>"");expr.focus();}
       else{resetApprox();restoreField(poly,h);$("#operation").value=h.operation;$("#poly-result").classList.remove("error");textFor($("#poly-result"),()=>mathOutcome(language,h.value));$("#poly").focus();}};
     li.append(b);list.append(li);}
 }
@@ -70,8 +85,8 @@ showHistory();$("#clear").onclick=()=>{if(confirm(t("confirmClear"))){history=[]
 function calculate(){
   const src=expr.value.trim();if(!src)return;
   const grammar=grammarFor(expr);
-  try{const value=evaluate(parse(src,{grammar}),{ans,angle});ans=value;const s=display(value);
-    result.textContent=s;textFor(message,()=>"");save({mode:"calc",expression:src,grammar,value:s});
+  try{const value=evaluate(parse(src,{grammar}),{ans,angle});ans=value;currentResult=describeResult(value);
+    showResult();textFor(message,()=>"");save({mode:"calc",expression:src,grammar,...currentResult});
   }catch(e){textFor(message,()=>mathError(language,e.message));}
 }
 function input(text){
@@ -81,7 +96,7 @@ function input(text){
   const change=keypadKey(expr.value,a,b,text);
   if(change.value!==expr.value){expr.value=change.value;sourceChanged(expr);}
   expr.focus({preventScroll:true});expr.setSelectionRange(change.start,change.end);refreshEditor(expr);
-  if(text==="AC")result.textContent="0";
+  if(text==="AC"){currentResult={value:"0",resultKind:"exact"};showResult();}
 }
 const buttons=[
   ["sci",[["sin","sin("],["cos","cos("],["tan","tan("],["sin⁻¹","asin("],["cos⁻¹","acos("],["tan⁻¹","atan("],
@@ -252,7 +267,7 @@ function applyLanguage(){
   for(const attr of ["aria-label","placeholder","content"])for(const el of all(`[data-i18n-${attr}]`))
     el.setAttribute(attr,t(el.getAttribute(`data-i18n-${attr}`)));
   for(const [el,render] of localized)el.textContent=render();
-  syncAngle();showHistory();for(const field of all(".math-field input"))refreshEditor(field);
+  syncAngle();syncResultFormat();showHistory();for(const field of all(".math-field input"))refreshEditor(field);
   $("#theme").textContent=t(document.documentElement.dataset.theme==="carbon"?"light":"carbon");
 }
 $("#language").onchange=e=>{

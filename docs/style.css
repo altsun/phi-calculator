@@ -84,3 +84,5 @@ footer{display:flex;justify-content:space-between;gap:.5rem;padding:1rem .1rem;c
   .history li button { padding: .35rem .3rem; }
   footer { padding: .35rem .1rem .1rem; font-size: .75rem; flex-wrap: wrap; }
 }
+
+#result-format[aria-pressed=true]{color:var(--accent-text);background:var(--accent);border-color:var(--accent)}

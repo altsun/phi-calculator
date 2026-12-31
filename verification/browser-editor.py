@@ -51,7 +51,7 @@ with sync_playwright() as p:
             expect(calc.locator("#result")).to_have_text("8388608")
         calc.locator("#expr").fill("log(1+1e-18,1+1e-18)")
         press("=")
-        expect(calc.locator("#result")).to_have_text("1")
+        expect(calc.locator("#result")).to_have_text("≈ 1")
         press("Xóa biểu thức")
         press("Toán")
 

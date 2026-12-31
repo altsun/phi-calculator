@@ -37,7 +37,7 @@ def check_angle_units(page):
     check("vi", "RAD", "Đơn vị góc: radian")
     page.locator("#expr").fill("sin(π/2)")
     page.locator("#expr").press("Enter")
-    expect(page.locator("#result")).to_have_text("1")
+    expect(page.locator("#result")).to_have_text("≈ 1")
     button.press("Enter")
     check("vi", "DEG", "Đơn vị góc: độ")
     language.select_option("en")
