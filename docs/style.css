@@ -47,3 +47,40 @@ footer{display:flex;justify-content:space-between;gap:.5rem;padding:1rem .1rem;c
 
 .math-virtual{opacity:.68}
 .math-hole.math-virtual{outline:1px dashed currentColor;outline-offset:-1px;border-radius:.15em;margin-inline:.08em;text-align:center}
+
+/* Compact phone layout, with natural vertical fallback for content that
+   cannot fit. Never constrain the workspace to one fixed viewport height. */
+@media (max-width: 680px) {
+  .top { gap: .35rem; padding: .35rem .55rem; }
+  .brand { gap: .4rem; }
+  .brand strong { font-size: 1.15rem; }
+  .brand span:not(.mark) { font-size: .76rem; }
+  .mark { width: 2rem; height: 2rem; border-radius: .65rem; font-size: 1.35rem; }
+  .top-controls { flex-wrap: wrap; }
+  .top-controls select, .top-controls .outline { min-height: 40px; padding: .25rem .45rem; font-size: .9rem; }
+  main { padding: 0 .55rem .3rem; }
+  .nav { margin: .1rem 0 .4rem; padding: .2rem; gap: .18rem; }
+  .nav button { min-height: 40px; padding: .24rem .15rem; font-size: .9rem; white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+  .workspace { gap: .5rem; }
+  .panel { padding: .5rem .55rem; border-radius: .8rem; box-shadow: none; }
+  .calc { overflow: visible; }
+  .screen { min-height: 0; padding: .35rem .5rem; margin-bottom: .35rem; border-radius: .7rem; }
+  .screen input { font-size: 1.1rem; padding: .25rem .1rem; }
+  .screen output { font-size: clamp(1.15rem, 4.6vw, 1.6rem); line-height: 1.25; }
+  .calc .math-field { min-height: 2.1rem; }
+  .calc .math-display { min-height: 2.1rem; font-size: 1.25rem; padding: .25rem .35rem; overflow: auto; }
+  .eyebrow label, .section-label { font-size: .75rem; }
+  .calc-edit-controls { gap: .25rem; margin-bottom: .35rem; }
+  .calc-edit-controls .outline, .calc-edit-controls .chip { min-height: max(40px, 2.5rem); padding: .2rem .35rem; font-size: .83rem; }
+  .calc-edit-controls .math-tools { gap: .2rem; }
+  .keys { gap: .25rem; }
+  .science { gap: .2rem; margin-bottom: .35rem; }
+  .key { min-height: max(40px, 2.5rem); font-size: 1.05rem; border-radius: .55rem; }
+  .science .key { font-size: .92rem; }
+  .calc .hint { margin: .35rem 0 0; font-size: .78rem; }
+  .history h2 { font-size: 1.05rem; }
+  .history p { margin: .3rem 0 0; font-size: .82rem; }
+  .history ol { max-height: 6rem; margin-top: .35rem; }
+  .history li button { padding: .35rem .3rem; }
+  footer { padding: .35rem .1rem .1rem; font-size: .75rem; flex-wrap: wrap; }
+}

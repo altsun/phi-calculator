@@ -1,0 +1,879 @@
+{
+  "browser": "159.0.8154.113",
+  "base": "e0cc77fe2955c23c7368b0b7ba2261ae4aada02c",
+  "original": "9df1d132c8ff9ac1c4ece5c23dfbbc46f7c33795",
+  "base_css_sha256": "a124d5ebe38106411d2c6387b246a41a26d430932d0b76e2e2fe1ccce49e986d",
+  "candidate_css_sha256": "ba1e784e32be171870bbb6d27d7b14db004a9a573964a9e11a05986809b78c04",
+  "viewports": 9,
+  "synthetic_geometry_worlds": 27,
+  "FP": 0,
+  "FN": 0,
+  "negative_controls": 6,
+  "actual_original_defects": 3,
+  "actual_mutants_killed": 3,
+  "samples": [
+    {
+      "viewport": [
+        320,
+        568
+      ],
+      "empty": {
+        "keyCount": 33,
+        "clipped": 0,
+        "minKey": 40,
+        "minKeyWidth": 44.46875,
+        "resultBottom": 210.125,
+        "screenBottom": 232.71875,
+        "editTop": 238.3125,
+        "panelBottom": 682.65625,
+        "viewport": 568,
+        "docHeight": 863,
+        "docWidth": 320,
+        "viewportWidth": 320,
+        "displayWidth": 263,
+        "displayScrollWidth": 263,
+        "expressionOverflow": "auto",
+        "calcOverflow": "visible"
+      },
+      "factorial": {
+        "keyCount": 33,
+        "clipped": 0,
+        "minKey": 40,
+        "minKeyWidth": 44.46875,
+        "resultBottom": 194.125,
+        "screenBottom": 216.71875,
+        "editTop": 222.3125,
+        "panelBottom": 666.65625,
+        "viewport": 568,
+        "docHeight": 1054,
+        "docWidth": 320,
+        "viewportWidth": 320,
+        "displayWidth": 263,
+        "displayScrollWidth": 263,
+        "expressionOverflow": "auto",
+        "calcOverflow": "visible"
+      },
+      "long": {
+        "keyCount": 33,
+        "clipped": 0,
+        "minKey": 40,
+        "minKeyWidth": 44.46875,
+        "resultBottom": 194.125,
+        "screenBottom": 216.71875,
+        "editTop": 222.3125,
+        "panelBottom": 666.65625,
+        "viewport": 568,
+        "docHeight": 1054,
+        "docWidth": 320,
+        "viewportWidth": 320,
+        "displayWidth": 263,
+        "displayScrollWidth": 2393,
+        "expressionOverflow": "auto",
+        "calcOverflow": "visible"
+      }
+    },
+    {
+      "viewport": [
+        360,
+        640
+      ],
+      "empty": {
+        "keyCount": 33,
+        "clipped": 0,
+        "minKey": 40,
+        "minKeyWidth": 51.140625,
+        "resultBottom": 210.125,
+        "screenBottom": 232.71875,
+        "editTop": 238.3125,
+        "panelBottom": 664.5625,
+        "viewport": 640,
+        "docHeight": 820,
+        "docWidth": 360,
+        "viewportWidth": 360,
+        "displayWidth": 303,
+        "displayScrollWidth": 303,
+        "expressionOverflow": "auto",
+        "calcOverflow": "visible"
+      },
+      "factorial": {
+        "keyCount": 33,
+        "clipped": 0,
+        "minKey": 40,
+        "minKeyWidth": 51.140625,
+        "resultBottom": 325.125,
+        "screenBottom": 347.71875,
+        "editTop": 353.3125,
+        "panelBottom": 779.5625,
+        "viewport": 640,
+        "docHeight": 988,
+        "docWidth": 360,
+        "viewportWidth": 360,
+        "displayWidth": 303,
+        "displayScrollWidth": 303,
+        "expressionOverflow": "auto",
+        "calcOverflow": "visible"
+      },
+      "long": {
+        "keyCount": 33,
+        "clipped": 0,
+        "minKey": 40,
+        "minKeyWidth": 51.140625,
+        "resultBottom": 171.125,
+        "screenBottom": 193.71875,
+        "editTop": 199.3125,
+        "panelBottom": 625.5625,
+        "viewport": 640,
+        "docHeight": 988,
+        "docWidth": 360,
+        "viewportWidth": 360,
+        "displayWidth": 303,
+        "displayScrollWidth": 2393,
+        "expressionOverflow": "auto",
+        "calcOverflow": "visible"
+      }
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "empty": {
+        "keyCount": 33,
+        "clipped": 0,
+        "minKey": 40,
+        "minKeyWidth": 56.140625,
+        "resultBottom": 210.125,
+        "screenBottom": 232.71875,
+        "editTop": 238.3125,
+        "panelBottom": 664.5625,
+        "viewport": 844,
+        "docHeight": 844,
+        "docWidth": 390,
+        "viewportWidth": 390,
+        "displayWidth": 333,
+        "displayScrollWidth": 333,
+        "expressionOverflow": "auto",
+        "calcOverflow": "visible"
+      },
+      "factorial": {
+        "keyCount": 33,
+        "clipped": 0,
+        "minKey": 40,
+        "minKeyWidth": 56.140625,
+        "resultBottom": 302.125,
+        "screenBottom": 324.71875,
+        "editTop": 330.3125,
+        "panelBottom": 756.5625,
+        "viewport": 844,
+        "docHeight": 965,
+        "docWidth": 390,
+        "viewportWidth": 390,
+        "displayWidth": 333,
+        "displayScrollWidth": 333,
+        "expressionOverflow": "auto",
+        "calcOverflow": "visible"
+      },
+      "long": {
+        "keyCount": 33,
+        "clipped": 0,
+        "minKey": 40,
+        "minKeyWidth": 56.140625,
+        "resultBottom": 302.125,
+        "screenBottom": 324.71875,
+        "editTop": 330.3125,
+        "panelBottom": 756.5625,
+        "viewport": 844,
+        "docHeight": 965,
+        "docWidth": 390,
+        "viewportWidth": 390,
+        "displayWidth": 333,
+        "displayScrollWidth": 2393,
+        "expressionOverflow": "auto",
+        "calcOverflow": "visible"
+      }
+    },
+    {
+      "viewport": [
+        412,
+        915
+      ],
+      "empty": {
+        "keyCount": 33,
+        "clipped": 0,
+        "minKey": 40,
+        "minKeyWidth": 59.8125,
+        "resultBottom": 210.8125,
+        "screenBottom": 233.40625,
+        "editTop": 239,
+        "panelBottom": 665.25,
+        "viewport": 915,
+        "docHeight": 915,
+        "docWidth": 412,
+        "viewportWidth": 412,
+        "displayWidth": 355,
+        "displayScrollWidth": 355,
+        "expressionOverflow": "auto",
+        "calcOverflow": "visible"
+      },
+      "factorial": {
+        "keyCount": 33,
+        "clipped": 0,
+        "minKey": 40,
+        "minKeyWidth": 59.8125,
+        "resultBottom": 305.5625,
+        "screenBottom": 328.15625,
+        "editTop": 333.75,
+        "panelBottom": 760,
+        "viewport": 915,
+        "docHeight": 968,
+        "docWidth": 412,
+        "viewportWidth": 412,
+        "displayWidth": 355,
+        "displayScrollWidth": 355,
+        "expressionOverflow": "auto",
+        "calcOverflow": "visible"
+      },
+      "long": {
+        "keyCount": 33,
+        "clipped": 0,
+        "minKey": 40,
+        "minKeyWidth": 59.8125,
+        "resultBottom": 305.5625,
+        "screenBottom": 328.15625,
+        "editTop": 333.75,
+        "panelBottom": 760,
+        "viewport": 915,
+        "docHeight": 968,
+        "docWidth": 412,
+        "viewportWidth": 412,
+        "displayWidth": 355,
+        "displayScrollWidth": 2393,
+        "expressionOverflow": "auto",
+        "calcOverflow": "visible"
+      }
+    },
+    {
+      "viewport": [
+        414,
+        896
+      ],
+      "empty": {
+        "keyCount": 33,
+        "clipped": 0,
+        "minKey": 40,
+        "minKeyWidth": 60.140625,
+        "resultBottom": 210.921875,
+        "screenBottom": 233.515625,
+        "editTop": 239.109375,
+        "panelBottom": 665.359375,
+        "viewport": 896,
+        "docHeight": 896,
+        "docWidth": 414,
+        "viewportWidth": 414,
+        "displayWidth": 357,
+        "displayScrollWidth": 357,
+        "expressionOverflow": "auto",
+        "calcOverflow": "visible"
+      },
+      "factorial": {
+        "keyCount": 33,
+        "clipped": 0,
+        "minKey": 40,
+        "minKeyWidth": 60.140625,
+        "resultBottom": 306.109375,
+        "screenBottom": 328.703125,
+        "editTop": 334.296875,
+        "panelBottom": 760.546875,
+        "viewport": 896,
+        "docHeight": 969,
+        "docWidth": 414,
+        "viewportWidth": 414,
+        "displayWidth": 357,
+        "displayScrollWidth": 357,
+        "expressionOverflow": "auto",
+        "calcOverflow": "visible"
+      },
+      "long": {
+        "keyCount": 33,
+        "clipped": 0,
+        "minKey": 40,
+        "minKeyWidth": 60.140625,
+        "resultBottom": 306.109375,
+        "screenBottom": 328.703125,
+        "editTop": 334.296875,
+        "panelBottom": 760.546875,
+        "viewport": 896,
+        "docHeight": 969,
+        "docWidth": 414,
+        "viewportWidth": 414,
+        "displayWidth": 357,
+        "displayScrollWidth": 2393,
+        "expressionOverflow": "auto",
+        "calcOverflow": "visible"
+      }
+    },
+    {
+      "viewport": [
+        568,
+        320
+      ],
+      "empty": {
+        "keyCount": 33,
+        "clipped": 0,
+        "minKey": 40,
+        "minKeyWidth": 85.8125,
+        "resultBottom": 219.109375,
+        "screenBottom": 241.703125,
+        "editTop": 247.296875,
+        "panelBottom": 673.546875,
+        "viewport": 320,
+        "docHeight": 810,
+        "docWidth": 568,
+        "viewportWidth": 568,
+        "displayWidth": 511,
+        "displayScrollWidth": 511,
+        "expressionOverflow": "auto",
+        "calcOverflow": "visible"
+      },
+      "factorial": {
+        "keyCount": 33,
+        "clipped": 0,
+        "minKey": 40,
+        "minKeyWidth": 85.8125,
+        "resultBottom": 193.046875,
+        "screenBottom": 215.640625,
+        "editTop": 221.234375,
+        "panelBottom": 647.484375,
+        "viewport": 320,
+        "docHeight": 1010,
+        "docWidth": 568,
+        "viewportWidth": 568,
+        "displayWidth": 511,
+        "displayScrollWidth": 511,
+        "expressionOverflow": "auto",
+        "calcOverflow": "visible"
+      },
+      "long": {
+        "keyCount": 33,
+        "clipped": 0,
+        "minKey": 40,
+        "minKeyWidth": 85.8125,
+        "resultBottom": 193.046875,
+        "screenBottom": 215.640625,
+        "editTop": 221.234375,
+        "panelBottom": 647.484375,
+        "viewport": 320,
+        "docHeight": 1010,
+        "docWidth": 568,
+        "viewportWidth": 568,
+        "displayWidth": 511,
+        "displayScrollWidth": 2393,
+        "expressionOverflow": "auto",
+        "calcOverflow": "visible"
+      }
+    },
+    {
+      "viewport": [
+        667,
+        375
+      ],
+      "empty": {
+        "keyCount": 33,
+        "clipped": 0,
+        "minKey": 40,
+        "minKeyWidth": 102.3125,
+        "resultBottom": 219.109375,
+        "screenBottom": 241.703125,
+        "editTop": 247.296875,
+        "panelBottom": 673.546875,
+        "viewport": 375,
+        "docHeight": 810,
+        "docWidth": 667,
+        "viewportWidth": 667,
+        "displayWidth": 610,
+        "displayScrollWidth": 610,
+        "expressionOverflow": "auto",
+        "calcOverflow": "visible"
+      },
+      "factorial": {
+        "keyCount": 33,
+        "clipped": 0,
+        "minKey": 40,
+        "minKeyWidth": 102.3125,
+        "resultBottom": 161.0625,
+        "screenBottom": 183.65625,
+        "editTop": 189.25,
+        "panelBottom": 615.5,
+        "viewport": 375,
+        "docHeight": 978,
+        "docWidth": 667,
+        "viewportWidth": 667,
+        "displayWidth": 610,
+        "displayScrollWidth": 610,
+        "expressionOverflow": "auto",
+        "calcOverflow": "visible"
+      },
+      "long": {
+        "keyCount": 33,
+        "clipped": 0,
+        "minKey": 40,
+        "minKeyWidth": 102.3125,
+        "resultBottom": 161.0625,
+        "screenBottom": 183.65625,
+        "editTop": 189.25,
+        "panelBottom": 615.5,
+        "viewport": 375,
+        "docHeight": 978,
+        "docWidth": 667,
+        "viewportWidth": 667,
+        "displayWidth": 610,
+        "displayScrollWidth": 2393,
+        "expressionOverflow": "auto",
+        "calcOverflow": "visible"
+      }
+    },
+    {
+      "viewport": [
+        320,
+        400
+      ],
+      "empty": {
+        "keyCount": 33,
+        "clipped": 0,
+        "minKey": 40,
+        "minKeyWidth": 44.46875,
+        "resultBottom": 210.125,
+        "screenBottom": 232.71875,
+        "editTop": 238.3125,
+        "panelBottom": 682.65625,
+        "viewport": 400,
+        "docHeight": 863,
+        "docWidth": 320,
+        "viewportWidth": 320,
+        "displayWidth": 263,
+        "displayScrollWidth": 263,
+        "expressionOverflow": "auto",
+        "calcOverflow": "visible"
+      },
+      "factorial": {
+        "keyCount": 33,
+        "clipped": 0,
+        "minKey": 40,
+        "minKeyWidth": 44.46875,
+        "resultBottom": 194.125,
+        "screenBottom": 216.71875,
+        "editTop": 222.3125,
+        "panelBottom": 666.65625,
+        "viewport": 400,
+        "docHeight": 1054,
+        "docWidth": 320,
+        "viewportWidth": 320,
+        "displayWidth": 263,
+        "displayScrollWidth": 263,
+        "expressionOverflow": "auto",
+        "calcOverflow": "visible"
+      },
+      "long": {
+        "keyCount": 33,
+        "clipped": 0,
+        "minKey": 40,
+        "minKeyWidth": 44.46875,
+        "resultBottom": 194.125,
+        "screenBottom": 216.71875,
+        "editTop": 222.3125,
+        "panelBottom": 666.65625,
+        "viewport": 400,
+        "docHeight": 1054,
+        "docWidth": 320,
+        "viewportWidth": 320,
+        "displayWidth": 263,
+        "displayScrollWidth": 2393,
+        "expressionOverflow": "auto",
+        "calcOverflow": "visible"
+      }
+    },
+    {
+      "viewport": [
+        1280,
+        900
+      ],
+      "empty": {
+        "keyCount": 33,
+        "clipped": 0,
+        "minKey": 54,
+        "minKeyWidth": 105.671875,
+        "resultBottom": 307.3125,
+        "screenBottom": 334.703125,
+        "editTop": 346.703125,
+        "panelBottom": 927.234375,
+        "viewport": 900,
+        "docHeight": 996,
+        "docWidth": 1280,
+        "viewportWidth": 1280,
+        "displayWidth": 636,
+        "displayScrollWidth": 636,
+        "expressionOverflow": "auto",
+        "calcOverflow": "visible"
+      },
+      "factorial": {
+        "keyCount": 33,
+        "clipped": 0,
+        "minKey": 54,
+        "minKeyWidth": 105.671875,
+        "resultBottom": 488.6875,
+        "screenBottom": 516.078125,
+        "editTop": 528.078125,
+        "panelBottom": 1108.609375,
+        "viewport": 900,
+        "docHeight": 1177,
+        "docWidth": 1280,
+        "viewportWidth": 1280,
+        "displayWidth": 636,
+        "displayScrollWidth": 636,
+        "expressionOverflow": "auto",
+        "calcOverflow": "visible"
+      },
+      "long": {
+        "keyCount": 33,
+        "clipped": 0,
+        "minKey": 54,
+        "minKeyWidth": 105.671875,
+        "resultBottom": 268.6875,
+        "screenBottom": 296.078125,
+        "editTop": 308.078125,
+        "panelBottom": 888.609375,
+        "viewport": 900,
+        "docHeight": 1177,
+        "docWidth": 1280,
+        "viewportWidth": 1280,
+        "displayWidth": 636,
+        "displayScrollWidth": 3071,
+        "expressionOverflow": "auto",
+        "calcOverflow": "visible"
+      }
+    }
+  ],
+  "native_ios": "NOT_RUN",
+  "native_browser_zoom": "NOT_RUN",
+  "actual_css_zoom_200": 1,
+  "root_text_150_cases": 2,
+  "bounded_oracle_model": {
+    "worlds": 128,
+    "admitted": 1,
+    "FP": 0,
+    "FN": 0
+  },
+  "actual_provider_calls": 0,
+  "capture_records": [
+    {
+      "file": "base-320x568-empty-vi-light.png",
+      "revision": "e0cc77fe2955c23c7368b0b7ba2261ae4aada02c",
+      "css_sha256": "a124d5ebe38106411d2c6387b246a41a26d430932d0b76e2e2fe1ccce49e986d",
+      "sha256": "17ed9cf55791b69784c3154d4c1c593c56263b14ebf796de3c7c435870db2fb2",
+      "viewport": [
+        320,
+        568
+      ],
+      "theme": "light",
+      "locale": "vi",
+      "state": "empty",
+      "path": "verification/mobile-layout/screenshots/base-320x568-empty-vi-light.png",
+      "pixel_size": [
+        320,
+        1193
+      ]
+    },
+    {
+      "file": "candidate-320x568-empty-vi-light.png",
+      "revision": "candidate-css",
+      "css_sha256": "ba1e784e32be171870bbb6d27d7b14db004a9a573964a9e11a05986809b78c04",
+      "sha256": "29844eeab197b41c86823b34583bc2193f8c454e5ef72ccf4cbbc88e69f858dc",
+      "viewport": [
+        320,
+        568
+      ],
+      "theme": "light",
+      "locale": "vi",
+      "state": "empty",
+      "path": "verification/mobile-layout/screenshots/candidate-320x568-empty-vi-light.png",
+      "pixel_size": [
+        320,
+        863
+      ]
+    },
+    {
+      "file": "base-390x844-empty-vi-light.png",
+      "revision": "e0cc77fe2955c23c7368b0b7ba2261ae4aada02c",
+      "css_sha256": "a124d5ebe38106411d2c6387b246a41a26d430932d0b76e2e2fe1ccce49e986d",
+      "sha256": "fc7b3a62437ab22e511a3f0f6d992df860cbb97658c3a0b2f2092f39d23802d2",
+      "viewport": [
+        390,
+        844
+      ],
+      "theme": "light",
+      "locale": "vi",
+      "state": "empty",
+      "path": "verification/mobile-layout/screenshots/base-390x844-empty-vi-light.png",
+      "pixel_size": [
+        390,
+        1077
+      ]
+    },
+    {
+      "file": "candidate-390x844-empty-vi-light.png",
+      "revision": "candidate-css",
+      "css_sha256": "ba1e784e32be171870bbb6d27d7b14db004a9a573964a9e11a05986809b78c04",
+      "sha256": "62f2212368c2adfc69de0ba5724e07e8c033d697a397b7234aaeaa9ca1cfd62e",
+      "viewport": [
+        390,
+        844
+      ],
+      "theme": "light",
+      "locale": "vi",
+      "state": "empty",
+      "path": "verification/mobile-layout/screenshots/candidate-390x844-empty-vi-light.png",
+      "pixel_size": [
+        390,
+        844
+      ]
+    },
+    {
+      "file": "base-320x568-factorial-vi-light.png",
+      "revision": "e0cc77fe2955c23c7368b0b7ba2261ae4aada02c",
+      "css_sha256": "a124d5ebe38106411d2c6387b246a41a26d430932d0b76e2e2fe1ccce49e986d",
+      "sha256": "9db0523cc2c208f1c50ac91fcdda8fe8cb80c6c9402c4ff5627f053288703d54",
+      "viewport": [
+        320,
+        568
+      ],
+      "theme": "light",
+      "locale": "vi",
+      "state": "factorial",
+      "path": "verification/mobile-layout/screenshots/base-320x568-factorial-vi-light.png",
+      "pixel_size": [
+        320,
+        1514
+      ]
+    },
+    {
+      "file": "candidate-320x568-factorial-vi-light.png",
+      "revision": "candidate-css",
+      "css_sha256": "ba1e784e32be171870bbb6d27d7b14db004a9a573964a9e11a05986809b78c04",
+      "sha256": "3c88398c2945ddcd7e1986d9e2e837c62ef7c2a9d9c859e9e12dfb34aafb04cb",
+      "viewport": [
+        320,
+        568
+      ],
+      "theme": "light",
+      "locale": "vi",
+      "state": "factorial",
+      "path": "verification/mobile-layout/screenshots/candidate-320x568-factorial-vi-light.png",
+      "pixel_size": [
+        320,
+        1054
+      ]
+    },
+    {
+      "file": "base-568x320-factorial-vi-light.png",
+      "revision": "e0cc77fe2955c23c7368b0b7ba2261ae4aada02c",
+      "css_sha256": "a124d5ebe38106411d2c6387b246a41a26d430932d0b76e2e2fe1ccce49e986d",
+      "sha256": "aeaecdcb26a3e0c6027a80022c7f64eb2db642b57703b0afba476cd5e7a6ff15",
+      "viewport": [
+        568,
+        320
+      ],
+      "theme": "light",
+      "locale": "vi",
+      "state": "factorial",
+      "path": "verification/mobile-layout/screenshots/base-568x320-factorial-vi-light.png",
+      "pixel_size": [
+        568,
+        1327
+      ]
+    },
+    {
+      "file": "candidate-568x320-factorial-vi-light.png",
+      "revision": "candidate-css",
+      "css_sha256": "ba1e784e32be171870bbb6d27d7b14db004a9a573964a9e11a05986809b78c04",
+      "sha256": "e20509fc8a829d579bc6b9231183bd035651540d50dff8e73965108451fd7757",
+      "viewport": [
+        568,
+        320
+      ],
+      "theme": "light",
+      "locale": "vi",
+      "state": "factorial",
+      "path": "verification/mobile-layout/screenshots/candidate-568x320-factorial-vi-light.png",
+      "pixel_size": [
+        568,
+        1010
+      ]
+    },
+    {
+      "file": "base-390x844-history-en-carbon.png",
+      "revision": "e0cc77fe2955c23c7368b0b7ba2261ae4aada02c",
+      "css_sha256": "a124d5ebe38106411d2c6387b246a41a26d430932d0b76e2e2fe1ccce49e986d",
+      "sha256": "2ec1d82ce2b97810ab6179b306b73c16d568962aad1e83253ce28270b22ada82",
+      "viewport": [
+        390,
+        844
+      ],
+      "theme": "carbon",
+      "locale": "en",
+      "state": "history",
+      "path": "verification/mobile-layout/screenshots/base-390x844-history-en-carbon.png",
+      "pixel_size": [
+        390,
+        1286
+      ]
+    },
+    {
+      "file": "candidate-390x844-history-en-carbon.png",
+      "revision": "candidate-css",
+      "css_sha256": "ba1e784e32be171870bbb6d27d7b14db004a9a573964a9e11a05986809b78c04",
+      "sha256": "280a5a290de68e72979fac00079f930d2b0cbfe3007bc04ce9ee13b99e06de9d",
+      "viewport": [
+        390,
+        844
+      ],
+      "theme": "carbon",
+      "locale": "en",
+      "state": "history",
+      "path": "verification/mobile-layout/screenshots/candidate-390x844-history-en-carbon.png",
+      "pixel_size": [
+        390,
+        873
+      ]
+    },
+    {
+      "file": "base-390x844-algebra-en-carbon.png",
+      "revision": "e0cc77fe2955c23c7368b0b7ba2261ae4aada02c",
+      "css_sha256": "a124d5ebe38106411d2c6387b246a41a26d430932d0b76e2e2fe1ccce49e986d",
+      "sha256": "1fd5f8c000e97d3ffe6994c74b0f4b3174026d88f71b2faccbdf72b01a95961c",
+      "viewport": [
+        390,
+        844
+      ],
+      "theme": "carbon",
+      "locale": "en",
+      "state": "algebra",
+      "path": "verification/mobile-layout/screenshots/base-390x844-algebra-en-carbon.png",
+      "pixel_size": [
+        390,
+        960
+      ]
+    },
+    {
+      "file": "candidate-390x844-algebra-en-carbon.png",
+      "revision": "candidate-css",
+      "css_sha256": "ba1e784e32be171870bbb6d27d7b14db004a9a573964a9e11a05986809b78c04",
+      "sha256": "c5a8844a2d3ad140d6fd39a805579bb8d5a7be9d7d2560ddd576a933e54a9c6e",
+      "viewport": [
+        390,
+        844
+      ],
+      "theme": "carbon",
+      "locale": "en",
+      "state": "algebra",
+      "path": "verification/mobile-layout/screenshots/candidate-390x844-algebra-en-carbon.png",
+      "pixel_size": [
+        390,
+        844
+      ]
+    },
+    {
+      "file": "base-568x320-graph-en-carbon.png",
+      "revision": "e0cc77fe2955c23c7368b0b7ba2261ae4aada02c",
+      "css_sha256": "a124d5ebe38106411d2c6387b246a41a26d430932d0b76e2e2fe1ccce49e986d",
+      "sha256": "ef8709cd3ffc14dac37d79beb8173703764e710f6f6980293b730c63f76f3f88",
+      "viewport": [
+        568,
+        320
+      ],
+      "theme": "carbon",
+      "locale": "en",
+      "state": "graph",
+      "path": "verification/mobile-layout/screenshots/base-568x320-graph-en-carbon.png",
+      "pixel_size": [
+        568,
+        1185
+      ]
+    },
+    {
+      "file": "candidate-568x320-graph-en-carbon.png",
+      "revision": "candidate-css",
+      "css_sha256": "ba1e784e32be171870bbb6d27d7b14db004a9a573964a9e11a05986809b78c04",
+      "sha256": "f13b3abec291c7723117f729256d78316e81d2c723f24d0851dac4ada91fe06b",
+      "viewport": [
+        568,
+        320
+      ],
+      "theme": "carbon",
+      "locale": "en",
+      "state": "graph",
+      "path": "verification/mobile-layout/screenshots/candidate-568x320-graph-en-carbon.png",
+      "pixel_size": [
+        568,
+        1040
+      ]
+    },
+    {
+      "file": "base-1280x900-empty-en-light.png",
+      "revision": "e0cc77fe2955c23c7368b0b7ba2261ae4aada02c",
+      "css_sha256": "a124d5ebe38106411d2c6387b246a41a26d430932d0b76e2e2fe1ccce49e986d",
+      "sha256": "f6a899ada2f336c68703ab45520738f37c35e1b99a4c97b31d54cc00e91c7a1b",
+      "viewport": [
+        1280,
+        900
+      ],
+      "theme": "light",
+      "locale": "en",
+      "state": "empty",
+      "path": "verification/mobile-layout/screenshots/base-1280x900-empty-en-light.png",
+      "pixel_size": [
+        1280,
+        996
+      ]
+    },
+    {
+      "file": "candidate-1280x900-empty-en-light.png",
+      "revision": "candidate-css",
+      "css_sha256": "ba1e784e32be171870bbb6d27d7b14db004a9a573964a9e11a05986809b78c04",
+      "sha256": "f6a899ada2f336c68703ab45520738f37c35e1b99a4c97b31d54cc00e91c7a1b",
+      "viewport": [
+        1280,
+        900
+      ],
+      "theme": "light",
+      "locale": "en",
+      "state": "empty",
+      "path": "verification/mobile-layout/screenshots/candidate-1280x900-empty-en-light.png",
+      "pixel_size": [
+        1280,
+        996
+      ]
+    }
+  ],
+  "capture_receipt_sha256": "bbaaad4d8aea473f336ef395737e9818044a1f9c2193197cdb145f4576b1db20",
+  "proof_source_sha256": "a2931dc0948aa6c54fea0816785cea6819f6b649436d357ac1c2e82e77abc910",
+  "normal_browser_capture_exit": 0,
+  "optimized_browser_final_reason_specific_exit": 0,
+  "screenshots_uploaded": false,
+  "native_node": "26.13.0",
+  "existing_node_checks": {
+    "editor-ci": 0,
+    "editor-state-space": 0,
+    "key-sequences": 0,
+    "touch-editing": 0,
+    "display-controls": 0,
+    "math": 0,
+    "quadratic-factor": 0,
+    "app-syntax": 0,
+    "i18n-syntax": 0
+  },
+  "lean": "NOT_RUN_TOOL_UNAVAILABLE_EXISTING_PROOFS_UNCHANGED",
+  "hosted_ci": "NOT_RUN",
+  "deployment": "NOT_RUN",
+  "screenshots_included_in_candidate": true,
+  "source_candidate_tree_before_images": "56d2d74bad0bc648bccf5769fd29b0eaffd211a0"
+}
