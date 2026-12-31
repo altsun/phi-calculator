@@ -158,13 +158,19 @@ function series(value=""){
   if($("#series").children.length>=4)return;
   const id="f"+(++serial),row=make("div",undefined,"series-row"),l=make("label"),i=make("input");
   i.id=id;i.maxLength=240;i.autocomplete="off";i.spellcheck=false;i.dataset.i18nPlaceholder="functionExample";i.placeholder=t("functionExample");i.value=value;l.htmlFor=id;
-  const remove=make("button","×","outline");remove.type="button";remove.dataset.i18nAriaLabel="removeFunction";remove.setAttribute("aria-label",t("removeFunction"));
+  const remove=make("button","×","outline");remove.type="button";
   remove.onclick=()=>{if($("#series").children.length>1){row.remove();labels();loadGraph();}};
   row.append(l,i,remove);$("#series").append(row);mountEditor(i,t);labels();
 }
 function labels(){
-  all(".series-row").forEach((r,i)=>{r.firstChild.textContent=`f${i+1}(x)`;r.firstChild.style.color=colors[i];r.lastChild.disabled=$("#series").children.length<2;});
-  $("#add").disabled=$("#series").children.length>=4;
+  const rows=all(".series-row");
+  rows.forEach((row,i)=>{
+    const name=`f${i+1}(x)`,label=row.firstElementChild,remove=row.lastElementChild;
+    label.textContent=name;label.style.color=colors[i];
+    remove.setAttribute("aria-label",`${t("removeFunction")} ${name}`);
+    remove.disabled=rows.length<2;
+  });
+  $("#add").disabled=rows.length>=4;
 }
 function graphNote(render,err=false){const q=$("#graph-result");textFor(q,render);q.classList.toggle("error",err);}
 function loadGraph(){
@@ -267,7 +273,7 @@ function applyLanguage(){
   for(const attr of ["aria-label","placeholder","content"])for(const el of all(`[data-i18n-${attr}]`))
     el.setAttribute(attr,t(el.getAttribute(`data-i18n-${attr}`)));
   for(const [el,render] of localized)el.textContent=render();
-  syncAngle();syncResultFormat();showHistory();for(const field of all(".math-field input"))refreshEditor(field);
+  syncAngle();syncResultFormat();labels();showHistory();for(const field of all(".math-field input"))refreshEditor(field);
   $("#theme").textContent=t(document.documentElement.dataset.theme==="carbon"?"light":"carbon");
 }
 $("#language").onchange=e=>{

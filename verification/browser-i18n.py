@@ -5,6 +5,69 @@ from unittest import TestCase
 from playwright.sync_api import expect, sync_playwright
 
 
+def check_remove_names(page):
+    language = page.locator("#language")
+    rows = page.locator("#series .series-row")
+    remove = page.locator("#series .series-row > button")
+    add = page.locator("#add")
+    names = {
+        "vi": ["Bỏ hàm f1(x)", "Bỏ hàm f2(x)", "Bỏ hàm f3(x)", "Bỏ hàm f4(x)"],
+        "en": ["Remove function f1(x)", "Remove function f2(x)", "Remove function f3(x)", "Remove function f4(x)"],
+    }
+
+    def check(locale, values):
+        expect(page.locator("html")).to_have_attribute("lang", locale)
+        expect(rows).to_have_count(len(values))
+        expect(remove).to_have_count(len(values))
+        expect(add).to_be_enabled(enabled=len(values) < 4)
+        for i, value in enumerate(values):
+            row, button = rows.nth(i), remove.nth(i)
+            expect(row.locator("label")).to_have_text(f"f{i+1}(x)")
+            expect(row.locator("input")).to_have_value(value)
+            expect(button).to_be_visible()
+            expect(button).to_have_text("×")
+            expect(button).to_be_enabled(enabled=len(values) > 1)
+            expect(button, f"Wrong {locale} remove name at row {i+1}").to_have_accessible_name(
+                names[locale][i], timeout=500
+            )
+
+    def both(values):
+        for locale in ("vi", "en"):
+            language.select_option(locale)
+            check(locale, values)
+
+    first = "x^2-5x+6"
+    both([first, "0"])
+    page.get_by_role("button", name="Add function").click()
+    check("en", [first, "0", ""])
+    expect(page.get_by_placeholder("Example: sin(x)").last).to_be_visible()
+    rows.nth(2).locator("input").fill("x+1")
+    both([first, "0", "x+1"])
+    add.click()
+    check("en", [first, "0", "x+1", ""])
+    rows.nth(3).locator("input").fill("x-1")
+    both([first, "0", "x+1", "x-1"])
+    remove.nth(1).press("Enter")
+    remaining = [first, "x+1", "x-1"]
+    check("en", remaining)
+    both(remaining)
+
+    # The second button still displays × when it duplicates the first name.
+    remove.nth(1).evaluate("(el, name) => el.setAttribute('aria-label', name)", names["en"][0])
+    with TestCase().assertRaisesRegex(AssertionError, "^Wrong en remove name at row 2"):
+        check("en", remaining)
+    both(remaining)
+    remove.nth(2).click()
+    remove.nth(1).click()
+    both([first])
+    add.click()
+    check("en", [first, ""])
+    rows.nth(1).locator("input").fill("0")
+    page.locator("#cross").click()
+    for result in ("f1 / f2", "(2; 0)", "(3; 0)"):
+        expect(page.locator("#graph-result")).to_contain_text(result)
+
+
 def check_angle_units(page):
     language = page.locator("#language")
     button = page.locator("#angle")
@@ -99,9 +162,7 @@ with sync_playwright() as p:
     expect(page.locator("#graph-result")).to_contain_text("Approximate intersections")
     expect(page.locator("#graph-result")).to_contain_text("(2; 0)")
     expect(page.locator("#graph-result")).to_contain_text("(3; 0)")
-    page.get_by_role("button", name="Add function").click()
-    expect(page.get_by_placeholder("Example: sin(x)").last).to_be_visible()
-    expect(page.get_by_role("button", name="Remove this function").last).to_be_visible()
+    check_remove_names(page)
 
     page.reload()
     expect(lang).to_have_value("en")
