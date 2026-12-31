@@ -21,12 +21,12 @@
     },
     {
       "name": "agents_suffix",
-      "length": 710,
-      "sha256": "485a072ba543a5a7953b4624066fa8f01af912e23bfdd6343dda68636bca4568"
+      "length": 857,
+      "sha256": "11766c32bc40411f6fda4257a7e025831e6a06a4b264b44d9ab2738a995665cf"
     }
   ],
   "whole_sha256": {
     "snapshot": "d7c4fa5b6ce89be24c494b5713c9e004c29c7a133c6f2fc4540db91670a005b0",
-    "agents": "3e2bd5e06f18e16f4fee07fa8baee1200f37e1163bdb1ec39444df12f38e22f0"
+    "agents": "0544df4c099b02d339bd57e40b93e266524657054faef23cd4ab409bb17f2f5e"
   }
 }
