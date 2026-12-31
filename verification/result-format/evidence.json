@@ -1,0 +1,197 @@
+{
+  "FN": 0,
+  "FP": 0,
+  "base": "afc4b8fd8d29be71e7cb728cb5ab8b942914bd56",
+  "browser": "159.0.8154.6",
+  "network": "all fixture routes fulfilled; no outside",
+  "screenshots": [
+    {
+      "expression": "2/3",
+      "file": "before-1280x900-en.png",
+      "format": "fraction (only legacy format)",
+      "locale": "en",
+      "sha256": "f0d9aeeb1f231b15efe88f62589794e467f44b03752444d00aee445e554f113c",
+      "source_sha256": {
+        "app.mjs": "ee52b1b7235cac8b45caf70aaefab180f55e41d8621080337eae2459fb58222c",
+        "editor.mjs": "f74a4d2fc68b7ac5ec13a43462c62cbd1bb28f3dc13b12f7d9440e1c167b2b70",
+        "i18n.mjs": "3a31b1a8f3bce0d5a2b638b78d03e0ed2f601783bc389348f379f3252d68d945",
+        "icon.svg": "c24f741b0bc0721df55fd3d1d91231b03b570fe2d5896e3dfe499fda10a7429a",
+        "index.html": "aa211e0032b4b4bf75dceec9e4339d1ddcf73db67f8ab8272cf44e3beeb67e31",
+        "math.mjs": "e1d90f7c63b12efaf2355e28c931204d0cda2bd69e96e53e60cbeddb4c5ed522",
+        "style.css": "ba1e784e32be171870bbb6d27d7b14db004a9a573964a9e11a05986809b78c04"
+      },
+      "viewport": [
+        1280,
+        900
+      ]
+    },
+    {
+      "expression": "2/3",
+      "file": "after-fraction-1280x900-en.png",
+      "format": "fraction",
+      "locale": "en",
+      "sha256": "17124916d29b1ae59d32f7e71a65015c4bd95e0bc879bd31199b504d10482595",
+      "source_sha256": {
+        "app.mjs": "2ccace8e0a374bc25087ce943d1bf84a4e7d2e977936613923acdf99b8c25984",
+        "editor.mjs": "8278d98e0120bf64054bd5c3aaecc7edb307d0f8ce9cec1812ecc2b3a6da9f44",
+        "i18n.mjs": "02e4279b98e4b2f7ae5d43d8a5c6a996d1535f9cbe94ef8b42769ef26266635e",
+        "icon.svg": "367f836dc15d8c8fa13610cf3730161912b5bfe32a74805912f16489846931b8",
+        "index.html": "c1e9f5c072aaa9be7ef3ffd0d557cd6ae707df119a3dab558c3e51d6380ac457",
+        "math.mjs": "3ecbdea8f029a8e3e7c7ec75829a6a5b31ab94b4d7cb5681bea75c25fdbe0fb4",
+        "result-format.mjs": "db16c46134383a1fbb700e17a2614122e4dce45c1739975de9971e1fd873f447",
+        "style.css": "e17f5e707c5107875b17fe16a47c13e2851d29945424f5e67c5aebdd971cfd03"
+      },
+      "viewport": [
+        1280,
+        900
+      ]
+    },
+    {
+      "expression": "2/3",
+      "file": "after-decimal-1280x900-en.png",
+      "format": "decimal",
+      "locale": "en",
+      "sha256": "aeed11644101a59598083c8196baec6989dc36a0a6b6fd3235f3495c6dc4ba2b",
+      "source_sha256": {
+        "app.mjs": "2ccace8e0a374bc25087ce943d1bf84a4e7d2e977936613923acdf99b8c25984",
+        "editor.mjs": "8278d98e0120bf64054bd5c3aaecc7edb307d0f8ce9cec1812ecc2b3a6da9f44",
+        "i18n.mjs": "02e4279b98e4b2f7ae5d43d8a5c6a996d1535f9cbe94ef8b42769ef26266635e",
+        "icon.svg": "367f836dc15d8c8fa13610cf3730161912b5bfe32a74805912f16489846931b8",
+        "index.html": "c1e9f5c072aaa9be7ef3ffd0d557cd6ae707df119a3dab558c3e51d6380ac457",
+        "math.mjs": "3ecbdea8f029a8e3e7c7ec75829a6a5b31ab94b4d7cb5681bea75c25fdbe0fb4",
+        "result-format.mjs": "db16c46134383a1fbb700e17a2614122e4dce45c1739975de9971e1fd873f447",
+        "style.css": "e17f5e707c5107875b17fe16a47c13e2851d29945424f5e67c5aebdd971cfd03"
+      },
+      "viewport": [
+        1280,
+        900
+      ]
+    },
+    {
+      "expression": "2/3",
+      "file": "before-320x568-vi.png",
+      "format": "fraction (only legacy format)",
+      "locale": "vi",
+      "sha256": "c7476bbe4526e84350a59f3c710c93dc71339b39701982f40ac0279065b2b375",
+      "source_sha256": {
+        "app.mjs": "ee52b1b7235cac8b45caf70aaefab180f55e41d8621080337eae2459fb58222c",
+        "editor.mjs": "f74a4d2fc68b7ac5ec13a43462c62cbd1bb28f3dc13b12f7d9440e1c167b2b70",
+        "i18n.mjs": "3a31b1a8f3bce0d5a2b638b78d03e0ed2f601783bc389348f379f3252d68d945",
+        "icon.svg": "c24f741b0bc0721df55fd3d1d91231b03b570fe2d5896e3dfe499fda10a7429a",
+        "index.html": "aa211e0032b4b4bf75dceec9e4339d1ddcf73db67f8ab8272cf44e3beeb67e31",
+        "math.mjs": "e1d90f7c63b12efaf2355e28c931204d0cda2bd69e96e53e60cbeddb4c5ed522",
+        "style.css": "ba1e784e32be171870bbb6d27d7b14db004a9a573964a9e11a05986809b78c04"
+      },
+      "viewport": [
+        320,
+        568
+      ]
+    },
+    {
+      "expression": "2/3",
+      "file": "after-fraction-320x568-vi.png",
+      "format": "fraction",
+      "locale": "vi",
+      "sha256": "a9a2b8e58ce1c73aa5156104ede529c47bc6b124715d4a64c87ddcc2cc27167e",
+      "source_sha256": {
+        "app.mjs": "2ccace8e0a374bc25087ce943d1bf84a4e7d2e977936613923acdf99b8c25984",
+        "editor.mjs": "8278d98e0120bf64054bd5c3aaecc7edb307d0f8ce9cec1812ecc2b3a6da9f44",
+        "i18n.mjs": "02e4279b98e4b2f7ae5d43d8a5c6a996d1535f9cbe94ef8b42769ef26266635e",
+        "icon.svg": "367f836dc15d8c8fa13610cf3730161912b5bfe32a74805912f16489846931b8",
+        "index.html": "c1e9f5c072aaa9be7ef3ffd0d557cd6ae707df119a3dab558c3e51d6380ac457",
+        "math.mjs": "3ecbdea8f029a8e3e7c7ec75829a6a5b31ab94b4d7cb5681bea75c25fdbe0fb4",
+        "result-format.mjs": "db16c46134383a1fbb700e17a2614122e4dce45c1739975de9971e1fd873f447",
+        "style.css": "e17f5e707c5107875b17fe16a47c13e2851d29945424f5e67c5aebdd971cfd03"
+      },
+      "viewport": [
+        320,
+        568
+      ]
+    },
+    {
+      "expression": "2/3",
+      "file": "after-decimal-320x568-vi.png",
+      "format": "decimal",
+      "locale": "vi",
+      "sha256": "563139e0ed4beb9507810f1d2a75f38acccdb1424fe157edcde66bf58bf8fdc1",
+      "source_sha256": {
+        "app.mjs": "2ccace8e0a374bc25087ce943d1bf84a4e7d2e977936613923acdf99b8c25984",
+        "editor.mjs": "8278d98e0120bf64054bd5c3aaecc7edb307d0f8ce9cec1812ecc2b3a6da9f44",
+        "i18n.mjs": "02e4279b98e4b2f7ae5d43d8a5c6a996d1535f9cbe94ef8b42769ef26266635e",
+        "icon.svg": "367f836dc15d8c8fa13610cf3730161912b5bfe32a74805912f16489846931b8",
+        "index.html": "c1e9f5c072aaa9be7ef3ffd0d557cd6ae707df119a3dab558c3e51d6380ac457",
+        "math.mjs": "3ecbdea8f029a8e3e7c7ec75829a6a5b31ab94b4d7cb5681bea75c25fdbe0fb4",
+        "result-format.mjs": "db16c46134383a1fbb700e17a2614122e4dce45c1739975de9971e1fd873f447",
+        "style.css": "e17f5e707c5107875b17fe16a47c13e2851d29945424f5e67c5aebdd971cfd03"
+      },
+      "viewport": [
+        320,
+        568
+      ]
+    },
+    {
+      "expression": "2/3",
+      "file": "before-568x320-en.png",
+      "format": "fraction (only legacy format)",
+      "locale": "en",
+      "sha256": "69846d142c2b7f9a77927458b2d38d6def9658a33d5176eabcf55d416126d596",
+      "source_sha256": {
+        "app.mjs": "ee52b1b7235cac8b45caf70aaefab180f55e41d8621080337eae2459fb58222c",
+        "editor.mjs": "f74a4d2fc68b7ac5ec13a43462c62cbd1bb28f3dc13b12f7d9440e1c167b2b70",
+        "i18n.mjs": "3a31b1a8f3bce0d5a2b638b78d03e0ed2f601783bc389348f379f3252d68d945",
+        "icon.svg": "c24f741b0bc0721df55fd3d1d91231b03b570fe2d5896e3dfe499fda10a7429a",
+        "index.html": "aa211e0032b4b4bf75dceec9e4339d1ddcf73db67f8ab8272cf44e3beeb67e31",
+        "math.mjs": "e1d90f7c63b12efaf2355e28c931204d0cda2bd69e96e53e60cbeddb4c5ed522",
+        "style.css": "ba1e784e32be171870bbb6d27d7b14db004a9a573964a9e11a05986809b78c04"
+      },
+      "viewport": [
+        568,
+        320
+      ]
+    },
+    {
+      "expression": "2/3",
+      "file": "after-fraction-568x320-en.png",
+      "format": "fraction",
+      "locale": "en",
+      "sha256": "6e924c565d504b88546cdb5d25d6261615dbb829317c52043254143001f8800f",
+      "source_sha256": {
+        "app.mjs": "2ccace8e0a374bc25087ce943d1bf84a4e7d2e977936613923acdf99b8c25984",
+        "editor.mjs": "8278d98e0120bf64054bd5c3aaecc7edb307d0f8ce9cec1812ecc2b3a6da9f44",
+        "i18n.mjs": "02e4279b98e4b2f7ae5d43d8a5c6a996d1535f9cbe94ef8b42769ef26266635e",
+        "icon.svg": "367f836dc15d8c8fa13610cf3730161912b5bfe32a74805912f16489846931b8",
+        "index.html": "c1e9f5c072aaa9be7ef3ffd0d557cd6ae707df119a3dab558c3e51d6380ac457",
+        "math.mjs": "3ecbdea8f029a8e3e7c7ec75829a6a5b31ab94b4d7cb5681bea75c25fdbe0fb4",
+        "result-format.mjs": "db16c46134383a1fbb700e17a2614122e4dce45c1739975de9971e1fd873f447",
+        "style.css": "e17f5e707c5107875b17fe16a47c13e2851d29945424f5e67c5aebdd971cfd03"
+      },
+      "viewport": [
+        568,
+        320
+      ]
+    },
+    {
+      "expression": "2/3",
+      "file": "after-decimal-568x320-en.png",
+      "format": "decimal",
+      "locale": "en",
+      "sha256": "566ce6cc43060249c2869b8b827a9002dbd56b4f955bfaee66bd20abadd6a12c",
+      "source_sha256": {
+        "app.mjs": "2ccace8e0a374bc25087ce943d1bf84a4e7d2e977936613923acdf99b8c25984",
+        "editor.mjs": "8278d98e0120bf64054bd5c3aaecc7edb307d0f8ce9cec1812ecc2b3a6da9f44",
+        "i18n.mjs": "02e4279b98e4b2f7ae5d43d8a5c6a996d1535f9cbe94ef8b42769ef26266635e",
+        "icon.svg": "367f836dc15d8c8fa13610cf3730161912b5bfe32a74805912f16489846931b8",
+        "index.html": "c1e9f5c072aaa9be7ef3ffd0d557cd6ae707df119a3dab558c3e51d6380ac457",
+        "math.mjs": "3ecbdea8f029a8e3e7c7ec75829a6a5b31ab94b4d7cb5681bea75c25fdbe0fb4",
+        "result-format.mjs": "db16c46134383a1fbb700e17a2614122e4dce45c1739975de9971e1fd873f447",
+        "style.css": "e17f5e707c5107875b17fe16a47c13e2851d29945424f5e67c5aebdd971cfd03"
+      },
+      "viewport": [
+        568,
+        320
+      ]
+    }
+  ],
+  "source_mutants": 1,
+  "worlds": 3
+}
