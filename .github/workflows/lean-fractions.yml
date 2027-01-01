@@ -3,23 +3,18 @@ name: Lean fraction verification
 on:
   pull_request:
     branches: [main]
-    paths:
-      - '.github/workflows/lean-fractions.yml'
-      - 'docs/math.mjs'
-      - 'verification/check.mjs'
-      - 'verification/lean/**'
 
 permissions:
   contents: read
 
 jobs:
   verify:
-    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
       - name: Install Lean 4.19.0
