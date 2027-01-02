@@ -1,6 +1,6 @@
 import { mountEditor, refreshEditor, keypadKey } from "./editor.mjs";
 import { parse, evaluate, algebra, findZeros, solveEquation, approximateEquation, replayGrammar, trackHistoryGrammar, HISTORY_GRAMMAR, formatIntervalRoot } from "./math.mjs";
-import { normalizeResultFormat, describeResult, renderResult } from "./result-format.mjs";
+import { normalizeResultFormat, describeResult, normalizeDigitGrouping, resultGroups, digitSeparator } from "./result-format.mjs";
 import { chooseLanguage, restoreLanguage, message as translate, mathError, mathOutcome } from "./i18n.mjs";
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)];
 const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -16,9 +16,33 @@ history=history.filter(v=>v&&typeof v.expression==="string"&&typeof v.value==="s
   &&["calc","algebra"].includes(v.mode)).slice(0,50);
 const expr=$("#expr"),result=$("#result"),message=$("#message");
 let resultFormat=normalizeResultFormat(read("result-format","fraction"));
+let digitGrouping=normalizeDigitGrouping(read("digit-grouping",true));
 let currentResult={value:"0",resultKind:"exact"};
 const formatButton=$("#result-format");
-function showResult(){result.textContent=renderResult(currentResult,resultFormat);}
+const groupButton=$("#digit-grouping");
+function paintResult(target,entry,format){
+  const groups=resultGroups(entry,format,digitGrouping);
+  if(groups.length===1){target.textContent=groups[0];return;}
+  // Generated separators stay out of selection, textContent and plain-text copy.
+  target.replaceChildren(...groups.map((text,i)=>{
+    const part=make("span",text,"digit-group");
+    if(i+1<groups.length){
+      const gap=make("span");
+      gap.setAttribute("aria-hidden","true");
+      gap.dataset.separator=digitSeparator(language);
+      part.append(gap);
+    }
+    return part;
+  }));
+}
+function showResult(){paintResult(result,currentResult,resultFormat);}
+groupButton.setAttribute("aria-pressed",digitGrouping);
+groupButton.onclick=()=>{
+  digitGrouping=!digitGrouping;
+  write("digit-grouping",digitGrouping);
+  groupButton.setAttribute("aria-pressed",digitGrouping);
+  showResult();showHistory();
+};
 function syncResultFormat(){
   formatButton.setAttribute("aria-pressed",resultFormat==="decimal");
   formatButton.setAttribute("aria-label",t("decimalResult"));
@@ -75,8 +99,10 @@ function save(entry){
 function showHistory(){
   const list=$("#history");list.replaceChildren();$("#empty").hidden=history.length>0;$("#clear").disabled=!history.length;
   for(const h of history){const li=make("li"),b=make("button");b.type="button";
-    const rendered=h.mode==="algebra"?mathOutcome(language,h.value):renderResult(h,"fraction");
-    b.append(make("span",h.expression),make("strong",rendered));
+    const rendered=make("strong");
+    if(h.mode==="algebra")rendered.textContent=mathOutcome(language,h.value);
+    else paintResult(rendered,h,"fraction");
+    b.append(make("span",h.expression),rendered);
     b.onclick=()=>{switchMode(h.mode);if(h.mode==="calc"){restoreField(expr,h);currentResult=h;showResult();textFor(message,()=>"");expr.focus();}
       else{resetApprox();restoreField(poly,h);$("#operation").value=h.operation;$("#poly-result").classList.remove("error");textFor($("#poly-result"),()=>mathOutcome(language,h.value));$("#poly").focus();}};
     li.append(b);list.append(li);}
@@ -273,7 +299,7 @@ function applyLanguage(){
   for(const attr of ["aria-label","placeholder","content"])for(const el of all(`[data-i18n-${attr}]`))
     el.setAttribute(attr,t(el.getAttribute(`data-i18n-${attr}`)));
   for(const [el,render] of localized)el.textContent=render();
-  syncAngle();syncResultFormat();labels();showHistory();for(const field of all(".math-field input"))refreshEditor(field);
+  syncAngle();syncResultFormat();showResult();labels();showHistory();for(const field of all(".math-field input"))refreshEditor(field);
   $("#theme").textContent=t(document.documentElement.dataset.theme==="carbon"?"light":"carbon");
 }
 $("#language").onchange=e=>{

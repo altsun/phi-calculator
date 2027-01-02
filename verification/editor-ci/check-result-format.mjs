@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Q, evaluate, parse } from "../../docs/math.mjs";
-import { normalizeResultFormat, formatRational, describeResult, renderResult } from "../../docs/result-format.mjs";
+import { normalizeResultFormat, formatRational, describeResult, renderResult, resultGroups, digitSeparator, normalizeDigitGrouping } from "../../docs/result-format.mjs";
 
 // Independent rational oracle: determine exact decimal possibility by
 // divisibility, not denominator factor counts. Verify integer cross-products
@@ -76,3 +76,57 @@ for(const [old,replacement,[n,d]] of mutants){
   assert.throws(()=>verify(n,d,m.formatRational),{name:"AssertionError"});
 }
 console.log(`${worlds} bounded rational worlds; ${known.length} literal edge cases; 5/5 source mutants; FP/FN 0.`);
+
+// Literal strings are independent of the formatter, including VI U+202F.
+// A separator is a display boundary and must never enter the copied text.
+const lines = readFileSync(new URL("../result-format/digit-groups.tsv", import.meta.url), "utf8")
+  .trimEnd().split(/\r?\n/);
+assert.equal(lines.shift(), "entry\tformat\tstored\toff\ten\tvi");
+assert.equal(lines.length, 25);
+for (const line of lines) {
+  const [kind,format,value,raw,en,vi] = line.split("\t");
+  const entry = Object.freeze(kind === "legacy" ? {value} : {value,resultKind:kind});
+  for (const [language,on] of [["vi",vi],["en",en]]) {
+    for (const enabled of [false,true]) {
+      const parts = resultGroups(entry,format,enabled);
+      assert.equal(parts.join(""),raw);
+      assert.equal(parts.join(digitSeparator(language)),enabled ? on : raw);
+    }
+  }
+}
+for (const value of [undefined,null,0,1,"false","off",true,[],{}]) assert.equal(normalizeDigitGrouping(value),true);
+assert.equal(normalizeDigitGrouping(false),false);
+
+// Every permissible integer width. Build witnesses from right to left and
+// verify each group by distance from the units digit, without reformatting.
+for (let n=1; n<=256; n++) {
+  const digits = "9876543210".repeat(26).slice(0,n);
+  const entry = {value:digits,resultKind:"exact"};
+  const parts = resultGroups(entry,"fraction",true);
+  assert.equal(parts.join(""),digits);
+  assert.equal(parts.length,Math.ceil(n/3));
+  for (let i=1; i<=parts.length; i++) {
+    assert.equal(parts[parts.length-i],digits.slice(Math.max(0,n-3*i),n-3*(i-1)));
+  }
+}
+const edits = [
+  ["value !== false", "true", m => m.normalizeDigitGrouping(false), false, true],
+  ['language === "en"', 'language === "vi"', m => m.digitSeparator("en"), ",", "\u202f"],
+  ["!grouping ||", "false ||", m => m.resultGroups({value:"1000"},"fraction",false).join(","), "1000", "1,000"],
+  ["const groups = [prefix]", 'const groups = [""]',
+    m => m.resultGroups({value:"-1234"},"fraction",true).join(","), "-1,234", "1,234"],
+  ["appendInteger(denominator)", "groups[groups.length-1] += denominator",
+    m => m.resultGroups({value:"1/1000"},"fraction",true).join(","), "1/1,000", "1/1000"],
+  ["appendInteger(whole)", "appendInteger(String(Number(whole)))",
+    m => m.resultGroups({value:"9007199254740993",resultKind:"exact"},"fraction",true).join(","),
+    "9,007,199,254,740,993", "9,007,199,254,740,992"],
+];
+const real = {normalizeDigitGrouping,digitSeparator,resultGroups};
+for (const [anchor,change,probe,want,wrong] of edits) {
+  assert.equal(probe(real),want);
+  assert.equal(absolute.split(anchor).length,2);
+  const mutated = await import("data:text/javascript,"+encodeURIComponent(absolute.replace(anchor,change)));
+  assert.notEqual(want,wrong);
+  assert.equal(probe(mutated),wrong);
+}
+console.log("100 grouped/ungrouped strings, 10 preferences, 256 widths and 6/6 targeted mutations passed.");
