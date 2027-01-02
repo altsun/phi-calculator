@@ -11,8 +11,25 @@
 
 Run `python3 -m http.server 8042 --directory docs` and open `http://127.0.0.1:8042/`.
 
+## Result format
+
+Calculator results use fractions by default. Use the keypad-adjacent result
+format switch (Fraction/Decimal in English, Phân số/Thập phân in Vietnamese)
+to change the display. The preference is saved independently of language, and
+decimal results always use a dot: `1/4` becomes `0.25`, while `2/3` becomes
+`≈ 0.666666666667`. Exact terminating fractions retain their full decimal
+expansion; repeating fractions are rounded to 12 fractional places after any
+leading fractional zeroes and marked approximate. Approximate results retain
+their approximate marker in either mode.
+
+Switching changes presentation and preference only, without recalculation or
+changes to the expression, Ans or saved history. The history list retains
+canonical results (new approximate entries are marked); selecting a valid typed
+exact entry can reformat its display, while legacy untyped entries and malformed exact values remain verbatim. Algebra and Graph are unchanged.
+
 ## Verification
 
+- `node verification/editor-ci/check-result-format.mjs`: 16,512 bounded rational worlds against an independent divisibility and integer cross-product rounding oracle, 10 literal edge cases, and 5/5 targeted source mutants rejected; observed FP/FN 0/0. The existing verifier was rerun on Linux with Node 24.24.0 against source at `335f50f3fba51ac20b0d605b29226cec8c66b42b` (exit 0). See the [result format verification](verification/result-format/README.md) for the separate historical synthetic Chromium receipt, screenshots and verification limits. These bounded checks do not establish numerical completeness or native iOS behavior.
 - [Lean 4 fraction-normalization pilot](verification/lean/README.md): the reduction model is machine-checked; the JavaScript comparison is bounded. See the [passing Lean 4.19.0 job](https://github.com/altsun/phi-calculator/actions/runs/49847954812/job/153599015318) for the exact tested revision.
 - `node verification/check.mjs`: 1,600 exact rational-operation cases against independent cross-multiplication invariants, plus parser/algebra/graph regressions and three negative controls. The numerical graph examples cover an isolated tangent root and rejection of a pole, not all real functions.
 - `node verification/check-i18n.mjs`: exhaustive depth-four exploration from ten stored values over six events (language selections, reload, blocked storage read or write). All 15,540 transitions passed: only supported languages are rendered, invalid storage falls back to Vietnamese, switching writes only the language key, and blocked writes do not prevent switching for the current session. Three deliberately broken implementations are rejected. Catalog assertions also cover static HTML bindings and fixed calculator errors. This is bounded verification, not a translation-quality proof or a browser compatibility guarantee.
