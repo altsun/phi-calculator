@@ -1,5 +1,9 @@
 # Phi · Scientific Calculator
 
+[![GitHub Sponsors](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/altsun)
+
+[Support this project on GitHub Sponsors](https://github.com/sponsors/altsun)
+
 [Open Phi](https://altsun.github.io/phi-calculator/), an independent browser-only calculator inspired by Calculator # and not affiliated with its developer.
 
 - **Calculator:** editable expressions, exact fractions, DEG/RAD, trigonometry, logs, roots, powers, factorials, and Ans.
