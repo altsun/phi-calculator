@@ -2,6 +2,8 @@ import { Q, display } from "./math.mjs";
 
 // Formatting only: the evaluator and its exact values are never changed.
 export const normalizeResultFormat = value => value === "decimal" ? "decimal" : "fraction";
+export const normalizeDigitGrouping = value => value !== false;
+export const digitSeparator = language => language === "en" ? "," : "\u202f";
 
 function decimalText(magnitude, places) {
   if (!places) return String(magnitude);
@@ -49,7 +51,30 @@ function exactHistoryValue(entry) {
 // Legacy history contains only rendered strings. Never infer exactness from
 // an untyped old decimal, and never evaluate the old expression on selection.
 export function renderResult(entry, format) {
-  if (entry.resultKind === "approximate") return "≈ " + entry.value;
+  return resultGroups(entry, format, false)[0];
+}
+
+// Joining without a separator must reproduce the original rendering exactly.
+// Only split complete numeric literals. Never evaluate or convert old strings.
+export function resultGroups(entry, format, grouping) {
   const q = exactHistoryValue(entry);
-  return q ? formatRational(q, format) : entry.value;
+  const approximate = entry.resultKind === "approximate";
+  const text = q ? formatRational(q, format) : approximate ? "≈ " + entry.value : entry.value;
+  if (!grouping || (!q && !approximate && entry.resultKind !== undefined)) return [text];
+  const match = /^((?:≈ )?-?)(0|[1-9][0-9]{0,255})(?:(\.[0-9]{1,850})|\/([1-9][0-9]{0,255}))?$/.exec(text);
+  if (!match) return [text];
+  const [,prefix,whole,decimal,denominator] = match;
+  const groups = [prefix];
+  function appendInteger(digits) {
+    const lead = digits.length % 3 || 3;
+    groups[groups.length-1] += digits.slice(0,lead);
+    for (let i=lead; i<digits.length; i+=3) groups.push(digits.slice(i,i+3));
+  }
+  appendInteger(whole);
+  if (denominator) {
+    groups[groups.length-1] += "/";
+    appendInteger(denominator);
+  }
+  if (decimal) groups[groups.length-1] += decimal;
+  return groups;
 }

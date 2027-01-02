@@ -62,6 +62,84 @@ def capture(page, directory, name, records, source, viewport, locale, fmt):
                     "expression": "2/3"})
 
 
+def grouped(page, selector, raw, expected):
+    # Observe the actual generated separators as well as the reusable text.
+    values = page.locator(selector).first.evaluate("""el => {
+      const visible = node => {
+        if (node.nodeType === Node.TEXT_NODE) return node.data;
+        if (node.hasAttribute("data-separator")) {
+          if (node.getBoundingClientRect().width <= 0) throw Error("invisible separator");
+          return JSON.parse(getComputedStyle(node, "::before").content);
+        }
+        return Array.from(node.childNodes, visible).join("");
+      };
+      document.activeElement.blur();
+      const selection = getSelection();
+      selection.selectAllChildren(el);
+      const selected = selection.toString();
+      selection.removeAllRanges();
+      return [el.innerText, selected, visible(el)];
+    }""")
+    need(values == [raw, raw, expected], "grouped display or selection mismatch")
+
+
+def check_groups(page, locale):
+    group = page.locator("#digit-grouping")
+    language = page.locator("#language")
+    fmt = page.locator("#result-format")
+    history = "#history strong"
+    names = {"en":"Group digits", "vi":"Nhóm chữ số"}
+    whole = {"en":"9,007,199,254,740,993", "vi":"9\u202f007\u202f199\u202f254\u202f740\u202f993"}
+    raw = "9007199254740993"
+    need(group.inner_text() == names[locale] and group.get_attribute("aria-pressed") == "true",
+         "default-on localized grouping")
+    calculate(page, raw)
+    grouped(page, "#result", raw, whole[locale])
+    grouped(page, history, raw, whole[locale])
+    saved = page.evaluate("localStorage.getItem('phi:history')")
+    group.press("Space")
+    need(group.get_attribute("aria-pressed") == "false", "Space disables grouping")
+    grouped(page, "#result", raw, raw)
+    grouped(page, history, raw, raw)
+    page.reload()
+    need(group.get_attribute("aria-pressed") == "false", "remember grouping off")
+    grouped(page, history, raw, raw)
+    page.locator("#history button").first.click()
+    group.press("Enter")
+    for lang in ("en", "vi"):
+        language.select_option(lang)
+        need(group.inner_text() == names[lang], "localized grouping")
+        grouped(page, "#result", raw, whole[lang])
+        grouped(page, history, raw, whole[lang])
+    need(page.locator("#expr").input_value() == raw, "raw replay")
+    need(page.evaluate("localStorage.getItem('phi:history')") == saved, "history changed")
+    if fmt.get_attribute("aria-pressed") == "true":
+        fmt.click()
+    calculate(page, "-1234567/10000")
+    grouped(page, "#result", "-1234567/10000", "-1\u202f234\u202f567/10\u202f000")
+    fmt.click()
+    grouped(page, "#result", "-123.4567", "-123.4567")
+    grouped(page, history, "-1234567/10000", "-1\u202f234\u202f567/10\u202f000")
+    calculate(page, "Ans*10000")
+    grouped(page, "#result", "-1234567", "-1\u202f234\u202f567")
+    page.evaluate("""localStorage.setItem("phi:digit-grouping", '"false"')""")
+    page.reload()
+    need(group.get_attribute("aria-pressed") == "true", "invalid preference must default on")
+    # A fresh page in this disposable context. No persisted settings available.
+    page.add_init_script("""Object.defineProperty(window, "localStorage", {
+        get() { throw new DOMException("blocked", "SecurityError"); }
+    })""")
+    page.reload()
+    language.select_option("en")
+    calculate(page, "1234")
+    grouped(page, "#result", "1234", "1,234")
+    group.click()
+    grouped(page, "#result", "1234", "1234")
+    grouped(page, history, "1234", "1234")
+    group.click()
+    grouped(page, "#result", "1234", "1,234")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--chromium", required=True, type=Path)
@@ -130,6 +208,7 @@ def main():
             page.locator("#history button").last.click();result(page,"0.125")
             page.locator("#calc .key").filter(has_text="AC").click();result(page,"0")
             need(button.get_attribute("aria-pressed")=="true","AC format retention")
+            check_groups(page,locale)
             need(not errors and not blocked,"candidate page/network error")
             worlds += 1
             ctx.close()
