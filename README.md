@@ -7,6 +7,21 @@
 - **Graphing:** plot up to four functions, pan and zoom, and approximate roots and intersections in the visible area. Sampling may miss solutions; it is not a proof of completeness.
 - **Preferences:** English and Vietnamese, plus Light and Carbon themes. Vietnamese is the first-visit default. Preferences and the last 50 history entries stay in this browser. There is no account, backend, or expression upload.
 
+## Digit grouping
+
+**Group digits** (Vietnamese **Nhóm chữ số**) starts on. Toggle it next to
+Fraction/Decimal with a click, Space or Enter. English shows `1,234,567.5`
+and Vietnamese shows `1 234 567.5` with narrow spaces. The decimal point
+stays the same. Each side of a fraction groups separately. Scientific
+notation, symbolic output, Algebra and Graph stay as they are. The browser
+remembers this setting when local storage is available.
+
+Grouping changes only how a number looks, including old numeric strings
+in Calculator history. The expression, Ans, the underlying text and saved
+values keep their original digits and precision. Copying plain text omits
+the separators. Malformed exact records stay verbatim. See the
+[grouping checks and limits](verification/result-format/GROUPING.md).
+
 ## Run locally
 
 Run `python3 -m http.server 8042 --directory docs` and open `http://127.0.0.1:8042/`.

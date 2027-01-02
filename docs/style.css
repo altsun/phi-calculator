@@ -85,4 +85,10 @@ footer{display:flex;justify-content:space-between;gap:.5rem;padding:1rem .1rem;c
   footer { padding: .35rem .1rem .1rem; font-size: .75rem; flex-wrap: wrap; }
 }
 
-#result-format[aria-pressed=true]{color:var(--accent-text);background:var(--accent);border-color:var(--accent)}
+#result-format[aria-pressed=true],#digit-grouping[aria-pressed=true]{color:var(--accent-text);background:var(--accent);border-color:var(--accent)}
+#digit-grouping::before{content:"";display:inline-block;width:.78em;height:.4em;border:solid currentColor;border-width:0 0 2px 2px;transform:translateY(-.2em) rotate(-45deg);margin-right:.45em}
+#digit-grouping[aria-pressed=false]::before{visibility:hidden}
+/* Keep each group together on narrow displays. Long decimals still wrap. */
+.history li strong span{display:inline;font:inherit;color:inherit}
+#result .digit-group,.history li .digit-group{display:inline-block;max-width:100%}
+[data-separator]::before{content:attr(data-separator)}
